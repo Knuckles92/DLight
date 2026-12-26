@@ -67,7 +67,7 @@ func TestLocalLamp(t *testing.T) {
 		}
 	}
 	send(Look{Mode: "white", Kelvin: 1000})
-	send(Look{Mode: "animation", Layers: []Layer{{"flow", []string{"#0000ff", "#00ff00"}, 10, 100}}})
+	send(Look{Mode: "animation", Layers: []Layer{{Mode: "flow", Colors: []string{"#0000ff", "#00ff00"}, Seconds: 10, Opacity: 100}}})
 	select {
 	case n := <-frames:
 		if n != 43 {

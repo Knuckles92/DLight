@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { Sequence, FramePreview, sequenceLayer, Mask } from "./Sequence";
 import {
   Check,
   Plus,
@@ -340,15 +341,18 @@ export function Controls({
 }
 export function Mixer({
   initial,
+  brightness,
   run,
   save,
 }: {
   initial?: Layer[];
+  brightness?: number;
   run: Send;
   save: (v: Look) => void;
 }) {
   const [layers, set] = useState(initial || [layer()]);
-  const look = { mode: "animation", layers };
+  const [level, setLevel] = useState(brightness);
+  const look = { mode: "animation", layers, brightness: level };
   const update = (i: number, p: Partial<Layer>) =>
     set(layers.map((l, j) => (i === j ? { ...l, ...p } : l)));
   const move = (i: number, j: number) => {
@@ -358,26 +362,62 @@ export function Mixer({
   };
   return (
     <div className="stack">
-      <p>
-        Layers blend in order, from the base to the top. Timeline colors are
-        evenly spaced keyframes that loop.
-      </p>
+      <FramePreview look={look} />
+      <label className="line">
+        <input
+          type="checkbox"
+          checked={level !== undefined}
+          onChange={(e) => setLevel(e.target.checked ? 50 : undefined)}
+        />
+        {level !== undefined
+          ? "Scene brightness · " + level + "%"
+          : "Set scene brightness"}
+      </label>
+      {level !== undefined && (
+        <Range
+          label="Scene brightness"
+          min={1}
+          max={100}
+          value={level}
+          change={setLevel}
+        />
+      )}
       {layers.map((l, i) => (
         <div className="box stack" key={i}>
-          <div className="line">
+          <div className="line flex-wrap">
             <b>Layer {i + 1}</b>
             <select
               value={l.mode}
               className="ml-auto"
-              onChange={(e) => update(i, { mode: e.target.value })}
+              aria-label={"Layer " + (i + 1) + " effect"}
+              onChange={(e) => {
+                const mode = e.target.value;
+                if (mode === "sequence" || l.mode === "sequence") {
+                  const next =
+                    mode === "sequence" ? sequenceLayer() : layer(mode);
+                  set(
+                    layers.map((v, j) =>
+                      j === i
+                        ? { ...next, mask: l.mask, opacity: l.opacity }
+                        : v,
+                    ),
+                  );
+                } else update(i, { mode });
+              }}
             >
-              {["flow", "orbit", "fire", "pulse", "timeline", "gradient"].map(
-                (m) => (
-                  <option value={m} key={m}>
-                    {m}
-                  </option>
-                ),
-              )}
+              {[
+                "flow",
+                "orbit",
+                "fire",
+                "pulse",
+                "timeline",
+                "gradient",
+                "sequence",
+              ].map((m) => (
+                <option value={m} key={m}>
+                  {m}
+                </option>
+              ))}
             </select>
             <button
               disabled={!i}
@@ -401,55 +441,65 @@ export function Mixer({
               <Trash2 />
             </button>
           </div>
-          <div
-            className="palette"
-            style={{
-              background: "linear-gradient(90deg," + l.colors.join(",") + ")",
-            }}
-          />
-          <div className="line flex-wrap">
-            {l.colors.map((c, j) => (
-              <input
-                key={j}
-                type="color"
-                aria-label={"Keyframe " + (j + 1)}
-                value={c}
-                onChange={(e) =>
-                  update(i, {
-                    colors: l.colors.map((v, k) =>
-                      j === k ? e.target.value : v,
-                    ),
-                  })
-                }
+          {l.mode === "sequence" ? (
+            <Sequence value={l} change={(v) => update(i, v)} />
+          ) : (
+            <>
+              <div
+                className="palette"
+                style={{
+                  background:
+                    "linear-gradient(90deg," + l.colors.join(",") + ")",
+                }}
               />
-            ))}
-            <button
-              className="soft"
-              disabled={l.colors.length === 12}
-              onClick={() => update(i, { colors: [...l.colors, "#ff5a42"] })}
-            >
-              +
-            </button>
-            <button
-              className="soft"
-              disabled={l.colors.length <= 2}
-              onClick={() => update(i, { colors: l.colors.slice(0, -1) })}
-            >
-              −
-            </button>
-          </div>
-          {l.mode !== "gradient" && (
-            <label>
-              Cycle · {l.seconds}s
-              <Range
-                label="Cycle"
-                min={1}
-                max={120}
-                value={l.seconds}
-                change={(seconds) => update(i, { seconds })}
-              />
-            </label>
+              <div className="line flex-wrap">
+                {l.colors.map((c, j) => (
+                  <input
+                    key={j}
+                    type="color"
+                    aria-label={"Keyframe " + (j + 1)}
+                    value={c}
+                    onChange={(e) =>
+                      update(i, {
+                        colors: l.colors.map((v, k) =>
+                          j === k ? e.target.value : v,
+                        ),
+                      })
+                    }
+                  />
+                ))}
+                <button
+                  className="soft"
+                  disabled={l.colors.length === 12}
+                  onClick={() =>
+                    update(i, { colors: [...l.colors, "#ff5a42"] })
+                  }
+                >
+                  +
+                </button>
+                <button
+                  className="soft"
+                  disabled={l.colors.length <= 2}
+                  onClick={() => update(i, { colors: l.colors.slice(0, -1) })}
+                >
+                  −
+                </button>
+              </div>
+              {l.mode !== "gradient" && (
+                <label>
+                  Cycle · {l.seconds}s
+                  <Range
+                    label="Cycle"
+                    min={1}
+                    max={120}
+                    value={l.seconds}
+                    change={(seconds) => update(i, { seconds })}
+                  />
+                </label>
+              )}
+            </>
           )}
+          <Mask value={l.mask} change={(mask) => update(i, { mask })} />
           <label>
             Opacity · {l.opacity}%
             <Range
@@ -471,6 +521,13 @@ export function Mixer({
           }
         >
           + Layer
+        </button>
+        <button
+          className="soft"
+          disabled={layers.length === 4}
+          onClick={() => set([...layers, sequenceLayer()])}
+        >
+          + Sequence
         </button>
         <button className="soft ml-auto" onClick={() => save(look)}>
           Save scene

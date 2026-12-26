@@ -53,7 +53,7 @@ func TestAnimation(t *testing.T) {
 	if l.frame(1)[0].Hex() != "#0000ff" || l.frame(0) != l.frame(2) {
 		t.Fatal("timeline")
 	}
-	l.Layers = append(l.Layers, Layer{"pulse", []string{"#000000", "#000000"}, 1, 50})
+	l.Layers = append(l.Layers, Layer{Mode: "pulse", Colors: []string{"#000000", "#000000"}, Seconds: 1, Opacity: 50})
 	if l.frame(0)[0].Hex() != "#800000" {
 		t.Fatal("layer blend")
 	}

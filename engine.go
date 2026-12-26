@@ -6,18 +6,22 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"slices"
 	"strings"
 )
 
 type RGB [3]byte
 type Layer struct {
-	Mode    string   `json:"mode"`
-	Colors  []string `json:"colors"`
-	Seconds float64  `json:"seconds"`
-	Opacity int      `json:"opacity"`
+	Mode    string     `json:"mode" jsonschema:"flow, orbit, pulse, fire, gradient, timeline or sequence"`
+	Colors  []string   `json:"colors,omitempty" jsonschema:"2-12 hex colors except for sequence"`
+	Seconds float64    `json:"seconds,omitempty" jsonschema:"1-120 seconds except for sequence"`
+	Opacity int        `json:"opacity" jsonschema:"0-100. Use 100 for the base."`
+	Mask    []int      `json:"mask,omitempty" jsonschema:"Optional subset of slots 1-12"`
+	Frames  []Keyframe `json:"frames,omitempty" jsonschema:"Sequence only. 2-128 frames with 1 or 12 colors each, 0.1-86400 seconds and linear, smooth or hold easing."`
+	Repeat  int        `json:"repeat,omitempty" jsonschema:"Sequence plays, 0 loops forever, positive holds last frame at end"`
 }
 type Look struct {
-	Mode       string   `json:"mode"`
+	Mode       string   `json:"mode" jsonschema:"on, off, stop, brightness, color, white, zones, live, animation or a supported firmware mode"`
 	Brightness int      `json:"brightness,omitempty"`
 	Color      string   `json:"color,omitempty"`
 	Kelvin     int      `json:"kelvin,omitempty"`
@@ -62,6 +66,12 @@ func (l Look) valid() error {
 	case "animation":
 		ok = ok && len(l.Layers) >= 1 && len(l.Layers) <= 4
 		for _, a := range l.Layers {
+			if !a.validExtras() {
+				return errors.New("check layer mask, sequence frames and repeat count")
+			}
+			if a.Mode == "sequence" {
+				continue
+			}
 			ok = ok && a.Opacity >= 0 && a.Opacity <= 100 && a.Seconds >= 1 && a.Seconds <= 120 && len(a.Colors) >= 2 && len(a.Colors) <= 12
 			for _, c := range a.Colors {
 				ok = ok && validHex(c)
@@ -73,7 +83,8 @@ func (l Look) valid() error {
 			}
 		}
 	default:
-		ok = false
+		_, found := findNatural(l.Mode)
+		ok = ok && found
 	}
 	if !ok {
 		return errors.New("invalid light setting or palette")
@@ -99,7 +110,18 @@ func (l Look) frame(seconds float64) [12]RGB {
 		return frame
 	}
 	for _, layer := range l.Layers {
+		var sequence [12]RGB
+		if layer.Mode == "sequence" {
+			sequence = layer.sequence(seconds)
+		}
 		for i := range frame {
+			if len(layer.Mask) > 0 && !slices.Contains(layer.Mask, i+1) {
+				continue
+			}
+			if layer.Mode == "sequence" {
+				frame[i] = mix(frame[i], sequence[i], float64(layer.Opacity)/100)
+				continue
+			}
 			y, x := float64(i/3)/3, float64(i%3)/3
 			t := seconds / layer.Seconds
 			pos := t
@@ -160,7 +182,7 @@ func packet(frame [12]RGB, order []int) string {
 
 var firmware = map[string]byte{"rainbow": 22, "night_light": 52, "white_light": 99, "work": 50, "reading": 51}
 
-func (l Look) native() bool { return firmware[l.Mode] != 0 }
+func (l Look) native() bool { _, found := findNatural(l.Mode); return firmware[l.Mode] != 0 || found }
 func nativePacket(mode string) string {
 	b := make([]byte, 19)
 	copy(b, []byte{0x33, 5, 4, firmware[mode]})

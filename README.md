@@ -6,6 +6,12 @@ A self-hosted lighting controller for your home network. Run one Go executable o
 
 [Mobile preview](docs/mobile.png) · [API and integrations](docs/API.md) · [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE)
 
+### Agent control
+
+The same executable includes the CLI and an MCP server. Start the controller once, then use a second terminal for `dlight lights`, `dlight tools` or `dlight scene list`. Set `DLIGHT_URL` to the dashboard origin when connecting to an existing controller. The [agent guide](docs/Agents.md) includes an MCP configuration and a complete custom scene.
+
+Open **Scenes → Animation** to mix effects, choose which of the 12 zones each layer covers and add timed sequences. Scrub the preview without changing a lamp. Use **Edit current animation** to adjust playback started by an agent, or the pencil on a preset to make a copy. Saved scenes are shared by the dashboard, CLI, MCP and HTTP API.
+
 ## Start here
 
 Download the archive for your computer, extract it and run the executable. The simulator is a safe first stop. It uses two sample lights, a separate database by default and no device or MQTT traffic.
@@ -30,6 +36,25 @@ Discovery sends multicast to 239.255.255.250 on UDP 4001. DLight binds UDP 4002 
 - Schedule actions by weekday and server time. A schedule stores its targets and settings when saved. It fires at the minute boundary while the server is running. Missed runs are skipped.
 - Use **Live sync** with a shared screen or microphone on the browser device. Only sampled colors are sent to the server. Stay on the sync page. The server stops a stale live stream after about four seconds. Use localhost or HTTPS for browser capture.
 - Connect Home Assistant via MQTT or bring your own integration through the [local API](docs/API.md).
+
+### Natural scene trial
+
+The [Natural scene pack](examples/natural-scenes.json) contains six original 12-zone animations for Wave, Fire, Cherry blossoms, Forest, Waterfall and Rainforest. These are local approximations. They use DLight’s regular animation engine and keep the selected brightness. The controller must stay running. No API key is required.
+
+The six presets are included under **Scenes → Nature animations** and in `GET /api/presets`. No import is needed. To keep editable copies in Saved, send individual objects from the array to `POST /api/create`. Saving a scene does not start playback.
+
+Two optional methods for testing the manufacturer’s scenes are disabled by default.
+
+**Govee scene bridge.** Use `-only DEVICE_ID -scene-key-file PATH` with an H1630 and a private file containing one [Govee API key](https://developer.govee.com/reference/apply-you-govee-api-key). The controller queries the [dynamic scene API](https://developer.govee.com/reference/get-light-scene) on startup and shows recognized scenes under **Scenes → Natural**. Selecting one sends its IDs and the selected device ID and model to Govee. Other controls remain local. Keep the key outside Git and accessible only to the service account. The bridge does not need Govee Desktop. For one-shot use without opening any server ports, add `-scene-action list` to list supported modes or `-scene-action natural_wave` to play Wave. The bridge requires an account that supports the device. Its live behavior needs confirmation on your setup.
+
+**Experimental LAN test.** On the test H1630, these commands produced a steady red light instead of the expected Wave and Fire animations. For protocol testing only, download the model catalog once, then pass the local JSON file at startup.
+
+```sh
+curl --fail --header 'AppVersion: 7.1.0' 'https://app2.govee.com/appsku/v1/light-effect-libraries?sku=H1630' -o H1630.json
+./dlight -natural H1630.json
+```
+
+The download sends the model number to Govee. Use a trusted, unmodified catalog. The controller reads it at startup and uses local UDP for playback. Keep the file outside source control. Reuse it after restarting if you have saved scenes or schedules referencing these modes. Other models and the existing built-in presets are unchanged. A successful send does not confirm the lamp rendered the scene.
 
 ### Hardware support
 
@@ -59,7 +84,7 @@ Set `DLIGHT_PASSWORD` and optionally `TZ` in the shell or a local, untracked `.e
 
 ## Build from source
 
-Use a currently supported Go toolchain (minimum 1.24), Node.js 24 and npm. Build the UI first because Go embeds its output.
+Use a currently supported Go toolchain (minimum 1.25), Node.js 24 and npm. Build the UI first because Go embeds its output.
 
 ```sh
 npm --prefix ui ci
@@ -77,6 +102,7 @@ On Windows use `go build -trimpath -o dlight.exe .` and `.\dlight.exe -demo`. Fo
 DLight is an independent project. Govee and WLED are owned by their respective creators. The streaming and native scene transports are experimental and may change with firmware.
 
 - [Govee LAN guide](https://app-h5.govee.com/user-manual/wlan-guide)
+- [Model-specific scene protocol](https://github.com/Galorhallen/govee-local-api/issues/370) and [govee2mqtt packet format](https://github.com/wez/govee2mqtt/blob/main/src/ble.rs)
 - [Community LAN streaming notes](https://github.com/damient/govee-toolkit/blob/main/docs/protocol/lan.md)
 - [Govee Local API packet definitions](https://github.com/Galorhallen/govee-local-api/blob/develop/src/govee_local_api/message.py) and [firmware scene data](https://github.com/Galorhallen/govee-local-api/blob/develop/src/govee_local_api/data/model_scenes.json)
 - [WLED JSON API](https://kno.wled.ge/interfaces/json-api/) and [Home Assistant MQTT lights](https://www.home-assistant.io/integrations/light.mqtt/)

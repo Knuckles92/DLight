@@ -1,18 +1,27 @@
 # DLight HTTP API
 
+See the [agent guide](Agents.md) for the CLI and stdio MCP tools. They resolve names to the device IDs used here.
+
 Use the same origin as the dashboard. JSON requests must have `Content-Type: application/json`. If configured, authenticate using HTTP Basic with username `dlight` and the server password. WebSocket clients use the same credentials. Never embed passwords in URLs.
 
 | Route | Behavior |
 | --- | --- |
+| GET /api/natural | List configured H1630 Natural scenes by name and mode. Cloud entries include `cloud: true`. Empty by default. |
 | GET /api/state | Snapshot with lights, items, demo, mqtt and timezone |
+| GET /api/capabilities | Supported modes and ranges by device, layer limits, timing and frame rate |
+| GET /api/presets | Dashboard presets with names and editable look objects, including the six local Nature animations |
 | GET /api/ws | WebSocket sending a snapshot on connect and when state changes |
 | POST /api/scan | Request LAN discovery with `{}`. New devices arrive asynchronously. |
 | POST /api/control | Apply one setting to a list of discovered device IDs |
+| POST /api/batch | Apply independent commands to disjoint device lists concurrently |
+| POST /api/paint | Patch selected slots on a snapshot of each lamp and enter static zones mode |
+| POST /api/preview | Render frames from a look at sample times without controlling devices |
 | POST /api/play | Apply a saved scene by its id and a list of light ids |
 | POST /api/save | Insert or replace a device profile, scene, group or weekly schedule |
+| POST /api/create | Insert only. Reject any existing library ID, including a different kind of item |
 | POST /api/remove | Remove a scene, group or schedule using `{"id":"evening"}` |
 
-Successful posts return the new snapshot. Validation and device failures return a plain-text message with HTTP 400. Group commands run independently and can partially succeed. Read the snapshot after errors. DLight reads back basic changes. Frame delivery and native scenes have no per-frame acknowledgment.
+Successful posts return the new snapshot except for preview, which returns frames. Requests are limited to 65,536 bytes. Validation and device failures return a plain-text message with HTTP 400. Group commands run independently and can partially succeed. Read the snapshot after errors. DLight reads back basic changes. Frame delivery and native scenes have no per-frame acknowledgment.
 
 ## Try in simulation
 
@@ -34,10 +43,11 @@ Supply `ids` and one `mode` in the JSON object. For color, white, scene or anima
 | color | color as a six-digit hex value with a leading # |
 | white | kelvin as an integer |
 | rainbow, night_light, white_light, work, reading | H1630 firmware scenes |
+| natural_wave, natural_fire, natural_cherry_blossoms, natural_forest, natural_waterfall, natural_rainforest | Optional H1630 scene commands. Check `GET /api/natural` first. |
 | zones, live | zones as an array of exactly 12 hex colors. Send live updates continuously for capture. |
 | animation | layers as an array in bottom-to-top order |
 
-An animation layer accepts a mode (flow, orbit, pulse, timeline, gradient or fire), 2–12 hex colors, a cycle duration of 1–120 seconds and opacity from 0 to 100. Timeline keyframes use equal spacing. Gradient ignores cycle duration.
+Use one to four layers. Each layer has opacity from 0 to 100 and an optional `mask` of unique one-based zone numbers. Omit the mask to cover the lamp. Unpainted slots start black. For flow, orbit, pulse, timeline, gradient and fire supply 2–12 hex colors and a cycle duration of 1–120 seconds. Timeline keyframes use equal spacing. Gradient ignores cycle duration.
 
 ```json
 {
@@ -48,6 +58,41 @@ An animation layer accepts a mode (flow, orbit, pulse, timeline, gradient or fir
     {"mode":"pulse","colors":["#110638","#fa2192"],"seconds":6,"opacity":25}
   ]
 }
+```
+
+### Sequences and preview
+
+A `sequence` layer uses 2–128 frames in place of the layer palette and cycle. Give each frame one color for the whole lamp or exactly 12 for separate zones. The frame takes 0.1–86400 seconds to reach the next frame using `linear` (default), `smooth` or `hold` (cut at the boundary). Set `repeat` to 0 or omit it to loop. A count of 1–10000 holds the final frame after the last pass. The stream continues until stopped or replaced. Each layer has its own clock.
+
+Send this to `POST /api/preview`. The response has a `frames` array of twelve-color arrays, one per requested time. The middle sample is purple on slots 1–3. The other nine slots remain black. Samples are RGB values before brightness and device calibration. Supply 1–256 times in seconds from 0 to 1,000,000,000. Preview accepts color, zones, live and animation.
+
+```json
+{
+  "mode": "animation",
+  "times": [0, 2, 4],
+  "layers": [{
+    "mode": "sequence", "mask": [1,2,3], "opacity": 100, "repeat": 1,
+    "frames": [
+      {"colors":["#ff0000"], "seconds":4, "ease":"smooth"},
+      {"colors":["#0000ff"], "seconds":1, "ease":"hold"}
+    ]
+  }]
+}
+```
+
+For playback, replace `times` with `ids` and post to `/api/control`. To save, replace `times` with `kind`, `name` and `id` and post to `/api/create`.
+
+### Painting and orchestration
+
+Send `{"ids":["demo-1"],"slots":{"1":"#ffaa00","12":"#0088ff"}}` to `POST /api/paint`. Optionally include brightness. Each lamp freezes its own current frame, then applies the new slots. For white or firmware effects the controller has only underlying RGB. Slot numbers are in editor order before hardware calibration.
+
+Send the following to `POST /api/batch`. Every ID can appear once, with at most 128 devices total. The controller checks look syntax and duplicate targets before sending. Hardware timing and availability can differ between lights. Batches can partially succeed.
+
+```json
+{"commands":[
+  {"ids":["demo-1"],"mode":"white","kelvin":2700,"brightness":25},
+  {"ids":["demo-2"],"mode":"color","color":"#4400bb"}
+]}
 ```
 
 ## Library

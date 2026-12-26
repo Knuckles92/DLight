@@ -277,7 +277,24 @@ func (h *Hub) control(b *bulb, cur Light, l Look) error {
 		return h.send(b, "razer", obj{"pt": packet(l.frame(0), cur.Order)})
 	}
 	if l.native() {
-		return h.send(b, "ptReal", obj{"command": []string{nativePacket(l.Mode)}})
+		if scene, ok := findNatural(l.Mode); ok {
+			if scene.Cloud {
+				if h.sceneAPI == nil {
+					return errors.New("scene bridge unavailable")
+				}
+				return h.sceneAPI.play(cur, l.Mode)
+			}
+			for i, frame := range sceneCommands(l.Mode) {
+				if i > 0 {
+					time.Sleep(180 * time.Millisecond)
+				}
+				if err := h.send(b, "ptReal", obj{"command": []string{frame}}); err != nil {
+					return err
+				}
+			}
+			return nil
+		}
+		return h.send(b, "ptReal", obj{"command": sceneCommands(l.Mode)})
 	}
 	return h.verified(b, l)
 }

@@ -10,6 +10,8 @@ WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
 COPY *.go ./
+COPY examples/natural-scenes.json examples/natural-scenes.json
+COPY --from=web /ui/src/presets.json ui/src/presets.json
 COPY --from=web /ui/dist ui/dist
 RUN CGO_ENABLED=0 go build -trimpath -ldflags="-s -w" -o /dlight .
 

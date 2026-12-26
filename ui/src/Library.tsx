@@ -47,16 +47,21 @@ export function Cards({
             </i>
             <span>{s.name}</span>
           </button>
-          {s.id && remove && (
+          {((s.id && remove) || (s.look.layers && edit)) && (
             <div className="sceneTools">
               {s.look.layers && edit && (
-                <button title="Edit animation" onClick={() => edit(s)}>
+                <button
+                  title={s.id ? "Edit animation" : "Customize " + s.name}
+                  onClick={() => edit(s)}
+                >
                   <PenLine />
                 </button>
               )}
-              <button title="Delete scene" onClick={() => remove(s.id!)}>
-                <Trash2 />
-              </button>
+              {s.id && remove && (
+                <button title="Delete scene" onClick={() => remove(s.id!)}>
+                  <Trash2 />
+                </button>
+              )}
             </div>
           )}
         </div>

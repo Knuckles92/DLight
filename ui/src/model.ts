@@ -1,4 +1,9 @@
+import presets from "./presets.json";
+export type Frame = { colors: string[]; seconds: number; ease?: string };
 export type Layer = {
+  mask?: number[];
+  frames?: Frame[];
+  repeat?: number;
   mode: string;
   colors: string[];
   seconds: number;
@@ -54,67 +59,7 @@ export const layer = (
   seconds = 12,
   opacity = 100,
 ): Layer => ({ mode, colors, seconds, opacity });
-const effect = (...layers: Layer[]): Look => ({ mode: "animation", layers });
-export const scenes: Scene[] = [
-  {
-    name: "Sunset",
-    art: 0,
-    look: effect(
-      layer("gradient", ["#7223f7", "#ef4187", "#ff8527"]),
-      layer("pulse", ["#ff3588", "#ff8123"], 12, 18),
-    ),
-  },
-  {
-    name: "Aurora",
-    art: 1,
-    look: effect(layer("flow", ["#1557ff", "#00ffd0", "#7339ee"], 10)),
-  },
-  {
-    name: "Deep ocean",
-    art: 2,
-    look: effect(layer("flow", ["#0619af", "#0393ff", "#54eeee"], 15)),
-  },
-  {
-    name: "Firelight",
-    art: 3,
-    look: effect(layer("fire", ["#620800", "#ff4605", "#ffad22"], 5)),
-  },
-  {
-    name: "Lavender",
-    art: 4,
-    look: effect(layer("pulse", ["#7639ff", "#de84ff"], 9)),
-  },
-  {
-    name: "Forest",
-    art: 5,
-    look: effect(layer("gradient", ["#96e76f", "#15ad75", "#056c66"])),
-  },
-  {
-    name: "Candle",
-    art: 3,
-    look: {
-      ...effect(layer("fire", ["#652000", "#ff6f00", "#ffcb65"], 12)),
-      brightness: 40,
-    },
-  },
-  { name: "Rainbow", art: 6, look: { mode: "rainbow" } },
-  {
-    name: "Reading",
-    art: 7,
-    look: { mode: "white", kelvin: 4000, brightness: 95 },
-  },
-  {
-    name: "Cozy",
-    art: 0,
-    look: { mode: "white", kelvin: 2400, brightness: 45 },
-  },
-  {
-    name: "Daylight",
-    art: 2,
-    look: { mode: "white", kelvin: 6500, brightness: 100 },
-  },
-  { name: "Violet", art: 4, look: { mode: "color", color: "#954dff" } },
-];
+export const scenes: Scene[] = presets;
 export const nativeModes = [
   "rainbow",
   "night_light",
@@ -183,7 +128,11 @@ export function preview(l: Look) {
                 : "#9abeff",
     ];
   }
-  return l.zones ?? l.layers?.[0].colors ?? [l.color || "#a576ff"];
+  return (
+    l.zones ??
+    l.layers?.[0]?.frames?.map((f) => f.colors[0]) ??
+    l.layers?.[0]?.colors ?? [l.color || "#a576ff"]
+  );
 }
 export function key() {
   return Date.now().toString(36) + Math.random().toString(36).slice(2);

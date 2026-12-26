@@ -50,17 +50,18 @@ type bulb struct {
 	armed                  bool
 }
 type Hub struct {
-	scanMu  sync.Mutex
-	mu      sync.Mutex
-	devices map[string]*bulb
-	items   map[string]Item
-	names   map[string]string
-	db      *sql.DB
-	conn    *net.UDPConn
-	demo    bool
-	only    string
-	closing bool
-	mqtt    bool
+	sceneAPI *sceneBridge
+	scanMu   sync.Mutex
+	mu       sync.Mutex
+	devices  map[string]*bulb
+	items    map[string]Item
+	names    map[string]string
+	db       *sql.DB
+	conn     *net.UDPConn
+	demo     bool
+	only     string
+	closing  bool
+	mqtt     bool
 }
 type Snapshot struct {
 	Lights   []Light `json:"lights"`
@@ -205,8 +206,14 @@ func (i Item) valid() bool {
 	return false
 }
 func (h *Hub) save(i Item, remove bool) error {
+	return h.store(i, remove, false)
+}
+func (h *Hub) store(i Item, remove, create bool) error {
 	h.mu.Lock()
 	defer h.mu.Unlock()
+	if _, exists := h.items[i.ID]; create && exists {
+		return errors.New("library ID already in use")
+	}
 	if remove {
 		if i.ID == "" || strings.HasPrefix(i.ID, "device-") {
 			return errors.New("invalid item")
@@ -271,8 +278,15 @@ func (h *Hub) clock(done <-chan struct{}) {
 	}
 }
 func (h *Hub) apply(c Command) error {
-	if err := c.Look.valid(); err != nil {
-		return err
+	return h.applyWithPatch(c, nil)
+}
+func (h *Hub) applyWithPatch(c Command, patch map[int]string) error {
+	if patch == nil {
+		if err := c.Look.valid(); err != nil {
+			return err
+		}
+	} else if c.Brightness < 0 || c.Brightness > 100 {
+		return errors.New("invalid brightness")
 	}
 	if len(c.IDs) == 0 || len(c.IDs) > 128 {
 		return errors.New("select lights")
@@ -306,6 +320,16 @@ func (h *Hub) apply(c Command) error {
 				return
 			}
 			l := c.Look
+			if patch != nil {
+				l.Zones = current.zoneColors(time.Since(b.started).Seconds())
+				for slot, color := range patch {
+					l.Zones[slot-1] = color
+				}
+				if err := l.valid(); err != nil {
+					errs <- err
+					return
+				}
+			}
 			if !l.stream() {
 				l.Layers = nil
 				l.Zones = nil

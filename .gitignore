@@ -24,10 +24,20 @@
 !/main.go
 !/controller.go
 !/engine.go
+!/natural.go
+!/natural_test.go
+!/scene_bridge.go
+!/scene_bridge_test.go
 !/govee.go
 !/integrations.go
 !/dlight_test.go
 !/transport_test.go
+!/studio.go
+!/studio_test.go
+!/agent.go
+!/cli.go
+!/agent_test.go
+!/docs/Agents.md
 
 # Web client
 !/ui/
@@ -46,10 +56,14 @@
 !/ui/src/main.tsx
 !/ui/src/model.ts
 !/ui/src/style.css
+!/ui/src/Sequence.tsx
+!/ui/src/presets.json
 
 # Documentation and simulator-only screenshots
 !/docs/
 !/docs/API.md
+!/examples/
+!/examples/natural-scenes.json
 !/docs/controller.png
 !/docs/mobile.png
 

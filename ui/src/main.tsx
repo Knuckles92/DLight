@@ -60,6 +60,9 @@ const idOf = (l: Light) => "lamp:" + l.id;
 function App() {
   const [data, state] = useState(empty),
     [connected, connection] = useState(false),
+    [nature, setNature] = useState<Scene[]>([]),
+    [natural, setNatural] = useState<Scene[]>([]),
+    [cloudScenes, setCloudScenes] = useState(false),
     [page, go] = useState(0),
     [target, pick] = useState(""),
     [menu, toggle] = useState(false),
@@ -77,6 +80,38 @@ function App() {
       ws: WebSocket,
       t = 0;
     function connect() {
+      fetch("/api/presets")
+        .then((r) => r.json())
+        .then((rows: (Scene & { collection?: string })[]) => {
+          if (active) setNature(rows.filter((s) => s.collection === "nature"));
+        })
+        .catch(() => {
+          if (active) setNature([]);
+        });
+      fetch("/api/natural")
+        .then((res) => res.json())
+        .then((rows: { name: string; mode: string; cloud?: boolean }[]) => {
+          if (!active) return;
+          setCloudScenes(rows.some((r) => r.cloud));
+          const art: Record<string, number> = {
+            natural_wave: 2,
+            natural_fire: 3,
+            natural_cherry_blossoms: 4,
+            natural_forest: 5,
+            natural_waterfall: 2,
+            natural_rainforest: 5,
+          };
+          setNatural(
+            rows.map(({ name, mode }) => ({
+              name,
+              look: { mode },
+              art: art[mode] ?? 0,
+            })),
+          );
+        })
+        .catch(() => {
+          if (active) setNatural([]);
+        });
       ws = new WebSocket(
         (location.protocol === "https:" ? "wss://" : "ws://") +
           location.host +
@@ -112,12 +147,14 @@ function App() {
     window.addEventListener("keydown", escape);
     return () => window.removeEventListener("keydown", escape);
   }, []);
+  const lampScenes = [...nativeScenes, ...natural];
+  const lampModes = [...nativeModes, ...natural.map((s) => s.look.mode)];
   const { lights, items } = data,
     groups = items.filter((i) => i.kind === "group"),
     saved: Scene[] = items
       .filter((i) => i.kind === "scene")
       .map((i) => ({ id: i.id, name: i.name, art: 0, look: lookOf(i) })),
-    presets = [...saved, ...scenes],
+    presets = [...saved, ...scenes, ...nature],
     schedules = items.filter((i) => i.kind === "schedule");
   const rooms = [...new Set(lights.map((l) => l.room).filter(Boolean))];
   const initial = lights.find((l) => l.id === "demo-1") ?? lights[0];
@@ -184,7 +221,7 @@ function App() {
       show("Select connected lights first");
       return Promise.resolve(false);
     }
-    if (!advanced && ["animation", "zones", ...nativeModes].includes(l.mode)) {
+    if (!advanced && ["animation", "zones", ...lampModes].includes(l.mode)) {
       show("Select H1630 lamps for this scene");
       return Promise.resolve(false);
     }
@@ -244,6 +281,10 @@ function App() {
     });
   };
   const sceneLook = draft ? { brightness: light.brightness, ...draft } : light;
+  function customize(s: Scene) {
+    setDraft(s.look);
+    open("mixer");
+  }
   function scan() {
     void action("scan", {});
     show(
@@ -252,7 +293,7 @@ function App() {
         : "Searching your network…",
     );
   }
-  const running = ["animation", "zones", "live", ...nativeModes].includes(
+  const running = ["animation", "zones", "live", ...lampModes].includes(
     light.mode,
   );
   return (
@@ -463,7 +504,7 @@ function App() {
                               live: "Live sync",
                             } as Record<string, string>
                           )[light.mode] ||
-                          nativeScenes.find((s) => s.look.mode === light.mode)
+                          lampScenes.find((s) => s.look.mode === light.mode)
                             ?.name}
                   </div>
                   {running && (
@@ -585,12 +626,29 @@ function App() {
               {page === 1 && (
                 <>
                   {running && (
-                    <button
-                      className="soft"
-                      onClick={() => send({ mode: "stop" })}
-                    >
-                      Stop {light.mode}
-                    </button>
+                    <div className="line flex-wrap">
+                      <button
+                        className="soft"
+                        onClick={() => send({ mode: "stop" })}
+                      >
+                        Stop{" "}
+                        {lampScenes.find((s) => s.look.mode === light.mode)
+                          ?.name ?? light.mode}
+                      </button>
+                      {light.mode === "animation" &&
+                        light.layers &&
+                        advanced && (
+                          <button
+                            className="soft"
+                            onClick={() => {
+                              setDraft(lookOf(light));
+                              open("mixer");
+                            }}
+                          >
+                            <PenLine /> Edit current animation
+                          </button>
+                        )}
+                    </div>
                   )}
                   {saved.length > 0 && (
                     <>
@@ -609,8 +667,29 @@ function App() {
                       />
                     </>
                   )}
+                  {advanced && nature.length > 0 && (
+                    <section aria-label="Nature animations">
+                      <h2 className="sectionHead">Nature animations</h2>
+                      <Cards list={nature} run={apply} edit={customize} />
+                    </section>
+                  )}
+                  {advanced && natural.length > 0 && (
+                    <section aria-label="Natural">
+                      <h2 className="sectionHead">Natural</h2>
+                      <p className="mb-4">
+                        {cloudScenes
+                          ? "These scenes use Govee’s online service for the selected H1630."
+                          : "Experimental LAN playback. Some H1630 lamps show solid red. Use Stop to return to the underlying color."}
+                      </p>
+                      <Cards list={natural} run={apply} />
+                    </section>
+                  )}
                   <h2 className="sectionHead">Built-in scenes</h2>
-                  <Cards list={scenes} run={apply} />
+                  <Cards
+                    list={scenes}
+                    run={apply}
+                    edit={advanced ? customize : undefined}
+                  />
                   {advanced && (
                     <>
                       <h2 className="sectionHead">On the lamp</h2>
@@ -788,6 +867,7 @@ function App() {
             ) : modal === "mixer" ? (
               <Mixer
                 initial={draft?.layers}
+                brightness={draft?.brightness}
                 run={async (l) => {
                   const ok = await send(l);
                   if (ok) dialog("");
@@ -803,7 +883,17 @@ function App() {
                 kind={modal}
                 all={lights}
                 targets={ids}
-                presets={presets}
+                presets={
+                  advanced
+                    ? [
+                        ...presets,
+                        ...natural.map((s) => ({
+                          ...s,
+                          name: "Natural · " + s.name,
+                        })),
+                      ]
+                    : presets
+                }
                 look={editing && modal === "schedule" ? editing : sceneLook}
                 prev={editing}
                 save={save}

@@ -1,0 +1,222 @@
+[
+  {
+    "id": "six-lan-wave",
+    "kind": "scene",
+    "name": "Natural \u00b7 Wave",
+    "mode": "animation",
+    "layers": [
+      {
+        "mode": "flow",
+        "colors": [
+          "#0000ff",
+          "#002aff",
+          "#00a0ff",
+          "#c8ffff",
+          "#003cff",
+          "#0000ff"
+        ],
+        "seconds": 9.6,
+        "opacity": 100
+      },
+      {
+        "mode": "timeline",
+        "colors": [
+          "#0012ff",
+          "#0033ff",
+          "#006bff",
+          "#001aff",
+          "#0000ff",
+          "#0000ff",
+          "#4fcbff"
+        ],
+        "seconds": 9.6,
+        "opacity": 29
+      }
+    ]
+  },
+  {
+    "id": "six-lan-fire",
+    "kind": "scene",
+    "name": "Natural \u00b7 Fire",
+    "mode": "animation",
+    "layers": [
+      {
+        "mode": "fire",
+        "colors": [
+          "#820100",
+          "#d00700",
+          "#ff1200",
+          "#f94300",
+          "#ff8500"
+        ],
+        "seconds": 4.5,
+        "opacity": 100
+      },
+      {
+        "mode": "pulse",
+        "colors": [
+          "#7a0300",
+          "#ff3600"
+        ],
+        "seconds": 2.35,
+        "opacity": 16
+      },
+      {
+        "mode": "pulse",
+        "colors": [
+          "#640200",
+          "#ff2400"
+        ],
+        "seconds": 17,
+        "opacity": 13
+      }
+    ]
+  },
+  {
+    "id": "six-lan-cherry_blossoms",
+    "kind": "scene",
+    "name": "Natural \u00b7 Cherry blossoms",
+    "mode": "animation",
+    "layers": [
+      {
+        "mode": "flow",
+        "colors": [
+          "#64042e",
+          "#ff1582",
+          "#ff6893",
+          "#ffd1e4",
+          "#f549bf",
+          "#d131a4",
+          "#7d0f63"
+        ],
+        "seconds": 22,
+        "opacity": 100
+      },
+      {
+        "mode": "orbit",
+        "colors": [
+          "#65093f",
+          "#fb529a",
+          "#fff0e4",
+          "#fa215d"
+        ],
+        "seconds": 7,
+        "opacity": 21
+      }
+    ]
+  },
+  {
+    "id": "six-lan-forest",
+    "kind": "scene",
+    "name": "Natural \u00b7 Forest",
+    "mode": "animation",
+    "layers": [
+      {
+        "mode": "gradient",
+        "colors": [
+          "#1f7000",
+          "#00862a",
+          "#07550d",
+          "#012d09"
+        ],
+        "seconds": 8,
+        "opacity": 100
+      },
+      {
+        "mode": "flow",
+        "colors": [
+          "#021902",
+          "#2cac04",
+          "#a2db18",
+          "#009333",
+          "#00250a"
+        ],
+        "seconds": 16,
+        "opacity": 57
+      },
+      {
+        "mode": "pulse",
+        "colors": [
+          "#0f4400",
+          "#72ac09"
+        ],
+        "seconds": 7.5,
+        "opacity": 17
+      }
+    ]
+  },
+  {
+    "id": "six-lan-waterfall",
+    "kind": "scene",
+    "name": "Natural \u00b7 Waterfall",
+    "mode": "animation",
+    "layers": [
+      {
+        "mode": "flow",
+        "colors": [
+          "#01125d",
+          "#0136bd",
+          "#0069ff",
+          "#00f6ff",
+          "#b7fcff",
+          "#043cd8",
+          "#001992"
+        ],
+        "seconds": 3.8,
+        "opacity": 100
+      },
+      {
+        "mode": "flow",
+        "colors": [
+          "#001349",
+          "#00e8ff",
+          "#527fff",
+          "#052483"
+        ],
+        "seconds": 6,
+        "opacity": 32
+      }
+    ]
+  },
+  {
+    "id": "six-lan-rainforest",
+    "kind": "scene",
+    "name": "Natural \u00b7 Rainforest",
+    "mode": "animation",
+    "layers": [
+      {
+        "mode": "flow",
+        "colors": [
+          "#002517",
+          "#007734",
+          "#00aba0",
+          "#00ad40",
+          "#388807",
+          "#042b14"
+        ],
+        "seconds": 24,
+        "opacity": 100
+      },
+      {
+        "mode": "orbit",
+        "colors": [
+          "#003024",
+          "#61e262",
+          "#00abba",
+          "#023518"
+        ],
+        "seconds": 8,
+        "opacity": 34
+      },
+      {
+        "mode": "pulse",
+        "colors": [
+          "#001817",
+          "#00847b"
+        ],
+        "seconds": 15,
+        "opacity": 19
+      }
+    ]
+  }
+]

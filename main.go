@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"flag"
+	"fmt"
 	"io"
 	"io/fs"
 	"log"
@@ -56,6 +57,11 @@ func (h *Hub) routesForLogin(password, login string) http.Handler {
 		json.NewEncoder(w).Encode(h.snapshot())
 	}
 	mux.HandleFunc("GET /api/state", status)
+	h.studioRoutes(mux)
+	mux.HandleFunc("GET /api/natural", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		json.NewEncoder(w).Encode(append([]naturalScene{}, naturalScenes...))
+	})
 	mux.HandleFunc("GET /api/ws", func(w http.ResponseWriter, r *http.Request) {
 		c, err := websocket.Accept(w, r, nil)
 		if err != nil {
@@ -107,10 +113,22 @@ func (h *Hub) routesForLogin(password, login string) http.Handler {
 					err = h.apply(Command{req.IDs, s.Look})
 				}
 			}
-		case "save", "remove":
+		case "batch":
+			var batch struct {
+				Commands []Command `json:"commands"`
+			}
+			if err = decode(w, r, &batch); err == nil {
+				err = h.batch(batch.Commands)
+			}
+		case "paint":
+			var p Paint
+			if err = decode(w, r, &p); err == nil {
+				err = h.paint(p)
+			}
+		case "save", "create", "remove":
 			var i Item
 			if err = decode(w, r, &i); err == nil {
-				err = h.save(i, r.PathValue("op") == "remove")
+				err = h.store(i, r.PathValue("op") == "remove", r.PathValue("op") == "create")
 			}
 		case "scan":
 			if err = decode(w, r, &struct{}{}); err == nil {
@@ -168,12 +186,61 @@ func (h *Hub) routesForLogin(password, login string) http.Handler {
 	})
 }
 func main() {
+	if len(os.Args) > 1 && !strings.HasPrefix(os.Args[1], "-") {
+		if err := runClient(context.Background(), os.Args[1:], os.Stdin, os.Stdout); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		return
+	}
+	flag.Usage = func() {
+		fmt.Fprintln(os.Stderr, "Run dlight help for CLI and MCP commands. Server options:")
+		flag.PrintDefaults()
+	}
 	demo := flag.Bool("demo", false, "simulate two lamps and disable all device and MQTT traffic")
 	listen := flag.String("listen", "127.0.0.1:8738", "HTTP listen address (LAN requires DLIGHT_PASSWORD)")
 	only := flag.String("only", "", "restrict discovery and commands to this Govee device ID")
 	path := flag.String("db", "", "SQLite file (default is the user config directory)")
 	wled := flag.String("wled", "", "comma-separated private WLED IPv4 addresses")
+	catalog := flag.String("natural", "", "local H1630 catalog JSON for the six Natural scenes")
+	keyFile := flag.String("scene-key-file", "", "opt in to Govee dynamic scenes for the H1630 specified by -only")
+	sceneAction := flag.String("scene-action", "", "with -scene-key-file, list or play a named Natural mode and exit without starting a server")
 	flag.Parse()
+	if *sceneAction != "" && *keyFile == "" {
+		log.Fatal("-scene-action needs -scene-key-file")
+	}
+	var cloud *sceneBridge
+	if *keyFile != "" {
+		if *demo || *catalog != "" || *only == "" {
+			log.Fatal("use -scene-key-file only with -only, without -demo or -natural")
+		}
+		var err error
+		cloud, err = newSceneBridge(*only, *keyFile)
+		if err != nil {
+			log.Fatal(err)
+		}
+		naturalScenes, err = cloud.lookup(naturalChoices())
+		if err != nil {
+			log.Fatal(err)
+		}
+		if *sceneAction != "" {
+			if *sceneAction == "list" {
+				json.NewEncoder(os.Stdout).Encode(naturalScenes)
+				return
+			}
+			if err = cloud.play(Light{ID: *only, Model: "H1630"}, *sceneAction); err != nil {
+				log.Fatal(err)
+			}
+			return
+		}
+	}
+	if *catalog != "" {
+		loaded, err := loadNatural(*catalog)
+		if err != nil {
+			log.Fatal(err)
+		}
+		naturalScenes = loaded
+	}
 	password := os.Getenv("DLIGHT_PASSWORD")
 	login, serve := os.LookupEnv("DLIGHT_TAILSCALE_LOGIN")
 	host, _, err := net.SplitHostPort(*listen)
@@ -206,6 +273,7 @@ func main() {
 		log.Fatal(err)
 	}
 	if !*demo {
+		h.sceneAPI = cloud
 		h.names = localNames()
 		if *wled != "" && *only == "" {
 			for _, ip := range strings.Split(*wled, ",") {
