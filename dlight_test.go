@@ -115,6 +115,32 @@ func TestAccess(t *testing.T) {
 		}
 	}
 }
+func TestServeLogin(t *testing.T) {
+	h := demo(t, ":memory:")
+	defer h.shutdown()
+	handler := h.routesForLogin("", "tester@example.invalid")
+	for _, tc := range []struct {
+		remote, login string
+		want          int
+	}{
+		{"127.0.0.1:50000", "", 403},
+		{"127.0.0.1:50000", "other@example.invalid", 403},
+		{"192.0.2.10:50000", "tester@example.invalid", 403},
+		{"127.0.0.1:50000", "tester@example.invalid", 200},
+	} {
+		r := httptest.NewRequest("GET", "https://example.invalid/api/state", nil)
+		r.RemoteAddr = tc.remote
+		if tc.login != "" {
+			r.Header.Set("Tailscale-User-Login", tc.login)
+		}
+		w := httptest.NewRecorder()
+		handler.ServeHTTP(w, r)
+		if w.Code != tc.want {
+			t.Fatalf("got %d for %+v", w.Code, tc)
+		}
+	}
+}
+
 func TestOnlyAndWatchdog(t *testing.T) {
 	h := demo(t, ":memory:")
 	defer h.shutdown()

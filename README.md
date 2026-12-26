@@ -47,6 +47,12 @@ DLight listens on loopback by default. For access from other computers, set `DLI
 
 Use `-db PATH` to choose a writable SQLite file. The default is `DLight/lights.db` under the OS user configuration directory, or `demo.db` in simulation. Back up the database while the server is stopped. The server uses the host time zone.
 
+### Private HTTPS with Tailscale Serve
+
+On a trusted, single-user host, keep DLight bound to loopback. Set `DLIGHT_TAILSCALE_LOGIN` to the exact permitted Tailscale login and leave `DLIGHT_PASSWORD` unset. Start DLight, then run `tailscale serve --bg --https=8738 http://127.0.0.1:8738`. Open the HTTPS address printed by Serve. Use the same origin for the API and WebSocket.
+
+This mode requires the [identity header supplied by Tailscale Serve](https://tailscale.com/docs/features/tailscale-serve). Other local processes on the host can supply headers too, so use it only where all local users and processes are trusted. Do not put a generic forwarding proxy in front of this mode. Remove just this route with `tailscale serve --https=8738 off`.
+
 ### Linux Docker Compose
 
 Set `DLIGHT_PASSWORD` and optionally `TZ` in the shell or a local, untracked `.env` file. The default container time zone is UTC. Then use `docker compose up -d --build`. The supplied configuration uses Linux host networking for multicast, a persistent volume and a restart policy. Native binaries are the simpler option on Windows and macOS.

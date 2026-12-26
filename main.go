@@ -44,6 +44,10 @@ func decode(w http.ResponseWriter, r *http.Request, dst any) error {
 	return nil
 }
 func (h *Hub) routes(password string) http.Handler {
+	return h.routesForLogin(password, "")
+}
+
+func (h *Hub) routesForLogin(password, login string) http.Handler {
 	mux := http.NewServeMux()
 	files, _ := fs.Sub(assets, "ui/dist")
 	mux.Handle("GET /", http.FileServer(http.FS(files)))
@@ -126,7 +130,17 @@ func (h *Hub) routes(password string) http.Handler {
 		w.Header().Set("X-Content-Type-Options", "nosniff")
 		w.Header().Set("Content-Security-Policy", "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:; frame-ancestors 'none'; object-src 'none'; base-uri 'none'")
 		w.Header().Set("Cache-Control", "no-store")
-		if password == "" {
+		if login != "" {
+			// Serve strips incoming identity headers and supplies its own.
+			// Only trust this proxy on an explicitly configured loopback listener.
+			peer, _, err := net.SplitHostPort(r.RemoteAddr)
+			if err != nil || !net.ParseIP(peer).IsLoopback() ||
+				len(r.Header.Values("Tailscale-User-Login")) != 1 ||
+				r.Header.Get("Tailscale-User-Login") != login {
+				http.Error(w, "Tailscale identity required", http.StatusForbidden)
+				return
+			}
+		} else if password == "" {
 			host, _, _ := net.SplitHostPort(r.Host)
 			if host == "" {
 				host = r.Host
@@ -161,9 +175,13 @@ func main() {
 	wled := flag.String("wled", "", "comma-separated private WLED IPv4 addresses")
 	flag.Parse()
 	password := os.Getenv("DLIGHT_PASSWORD")
+	login, serve := os.LookupEnv("DLIGHT_TAILSCALE_LOGIN")
 	host, _, err := net.SplitHostPort(*listen)
 	if err != nil {
 		log.Fatal(err)
+	}
+	if serve && (strings.TrimSpace(login) == "" || password != "" || !net.ParseIP(host).IsLoopback()) {
+		log.Fatal("Tailscale Serve requires a login, a loopback listener and no DLIGHT_PASSWORD")
 	}
 	if !net.ParseIP(host).IsLoopback() && len(password) < 12 {
 		log.Fatal("Set DLIGHT_PASSWORD (at least 12 characters) before enabling LAN access. Use TLS on shared networks.")
@@ -214,7 +232,7 @@ func main() {
 	} else {
 		close(mqttDone)
 	}
-	srv := &http.Server{Handler: h.routes(password), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, IdleTimeout: 90 * time.Second}
+	srv := &http.Server{Handler: h.routesForLogin(password, login), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 10 * time.Second, IdleTimeout: 90 * time.Second}
 	log.Printf("DLight at http://%s   simulator=%v   database=%s", listener.Addr(), *demo, *path)
 	go func() {
 		if err := srv.Serve(listener); err != nil && !errors.Is(err, http.ErrServerClosed) {
