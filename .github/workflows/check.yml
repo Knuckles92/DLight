@@ -1,0 +1,36 @@
+name: Check DLight
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: ui/package-lock.json
+      - uses: actions/setup-go@v5
+        with:
+          go-version: stable
+      - run: npm --prefix ui ci
+      - run: npm --prefix ui run build
+      - run: go vet ./...
+      - run: go test -race ./...
+      - name: Cross-compile
+        env:
+          CGO_ENABLED: '0'
+        run: |
+          mkdir -p dist
+          for os in linux darwin windows; do
+            suffix=""
+            if [ "$os" = windows ]; then suffix=.exe; fi
+            GOOS="$os" GOARCH=amd64 go build -trimpath -o "dist/dlight-$os-amd64$suffix" .
+          done
+          cp LICENSE NOTICE.txt README.md dist/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dlight-preview
+          path: dist/

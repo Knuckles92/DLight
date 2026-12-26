@@ -1,0 +1,85 @@
+# Default deny. Add an exact, reviewed exception for each new project file.
+# Do not force-add files. Check with git check-ignore -v before staging.
+*
+
+# Repository and packaging
+!/.gitignore
+!/.gitattributes
+!/.dockerignore
+!/.github/
+!/.github/workflows/
+!/.github/workflows/check.yml
+!/Dockerfile
+!/compose.yaml
+!/Start DLight.bat
+!/DLight Simulator.bat
+!/LICENSE
+!/NOTICE.txt
+!/CONTRIBUTING.md
+!/README.md
+
+# Controller and tests
+!/go.mod
+!/go.sum
+!/main.go
+!/controller.go
+!/engine.go
+!/govee.go
+!/integrations.go
+!/dlight_test.go
+!/transport_test.go
+
+# Web client
+!/ui/
+!/ui/package.json
+!/ui/package-lock.json
+!/ui/tsconfig.json
+!/ui/vite.config.ts
+!/ui/index.html
+!/ui/public/
+!/ui/public/logo.svg
+!/ui/src/
+!/ui/src/Art.tsx
+!/ui/src/Editor.tsx
+!/ui/src/Library.tsx
+!/ui/src/Sync.tsx
+!/ui/src/main.tsx
+!/ui/src/model.ts
+!/ui/src/style.css
+
+# Documentation and simulator-only screenshots
+!/docs/
+!/docs/API.md
+!/docs/controller.png
+!/docs/mobile.png
+
+# Keep these local even if an allowlist above is broadened.
+/.work/
+/dist/
+/ui/dist/
+node_modules/
+/lamp-stills/
+/experiments/
+/app.py
+/index.html
+/Govee Lights.bat
+/docs/NOTES.md
+/docs/H1630-EXPERIMENTS.md
+/docs/PYTHON-DEMO.md
+.env*
+*.local
+*.pem
+*.key
+*.pfx
+*.db*
+*.sqlite*
+*.log
+*.exe
+*.zip
+*.tar.gz
+*.pcap*
+*.mp4
+*.webm
+__pycache__/
+.DS_Store
+Thumbs.db
