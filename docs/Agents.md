@@ -91,4 +91,4 @@ To preview, omit `name` and `id`, add `"times":[0,6,12,18]` and call `preview`. 
 | `edit_device` | One target and any of name, room, order. Preserve calibration unless remapping is requested. |
 | `remove_item` | Exact ID. Permanently removes the library entry. |
 
-Creation tools reject an existing ID unless `replace:true` is supplied. For continuous external animation at the device frame rate, use the [HTTP API](API.md) with repeated live frames. For autonomous playback use animation layers. The user can inspect and edit active animations under **Scenes → Edit current animation**. Native effect readback is limited and preview colors are estimates.
+Creation tools reject an existing ID unless `replace:true` is supplied. For continuous external animation at the device frame rate, use the [HTTP API](API.md) with repeated live frames. For autonomous playback use animation layers. The user can inspect and edit active animations with **Edit** on the lamp preview. Native effect readback is limited and preview colors are estimates.

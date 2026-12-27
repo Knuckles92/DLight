@@ -1,4 +1,4 @@
-import { useId } from "react";
+import { memo, useId } from "react";
 import { preview, type Look } from "./model";
 
 const many = (n: number) => Array.from({ length: n }, (_, i) => i);
@@ -247,7 +247,8 @@ const noSun = new Set([
   1, 2, 3, 8, 9, 10, 11, 12, 13, 15, 16, 17, 19, 20, 21, 22, 24, 25, 26, 27,
   29, 30, 31, 32, 33, 35,
 ]);
-export function Art({ n }: { n: number }) {
+// Lights report frames many times a second. The artwork never changes.
+export const Art = memo(function Art({ n }: { n: number }) {
   const id = useId(),
     [a, b, c, d, e] = palettes[n % palettes.length],
     url = (s: string) => "url(#" + id + s + ")";
@@ -662,4 +663,4 @@ export function Art({ n }: { n: number }) {
         ))}
     </svg>
   );
-}
+});

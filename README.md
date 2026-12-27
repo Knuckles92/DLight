@@ -2,7 +2,7 @@
 
 A self-hosted lighting controller for your home network. Run one Go executable on Windows, macOS or Linux, then open the dashboard in a browser. The UI, fonts and illustrations are embedded. No Govee account or cloud key is required.
 
-![DLight simulator showing the controller, color picker and quick scenes](docs/controller.png)
+![DLight simulator showing the lamp and color controls beside the scene library](docs/controller.png)
 
 [Mobile preview](docs/mobile.png) · [API and integrations](docs/API.md) · [Hardware](docs/Hardware.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [MIT license](LICENSE)
 
@@ -10,7 +10,7 @@ A self-hosted lighting controller for your home network. Run one Go executable o
 
 The same executable includes the CLI and an MCP server. Start the controller once, then use a second terminal for `dlight lights`, `dlight tools` or `dlight scene list`. Set `DLIGHT_URL` to the dashboard origin when connecting to an existing controller. The [agent guide](docs/Agents.md) includes an MCP configuration and a complete custom scene.
 
-Open **Scenes → Animation** to mix effects, choose which of the 12 zones each layer covers and add timed sequences. Scrub the preview without changing a lamp. Use **Edit current animation** to adjust playback started by an agent, or the pencil on a preset to make a copy. Saved scenes are shared by the dashboard, CLI, MCP and HTTP API.
+Press **New animation** beside the scenes to mix effects, choose which of the 12 zones each layer covers and add timed sequences. Scrub the preview without changing a lamp. Use **Edit** on the lamp preview to adjust playback started by an agent, or the pencil on a preset to make a copy. Saved scenes are shared by the dashboard, CLI, MCP and HTTP API.
 
 ## Start here
 
@@ -35,7 +35,7 @@ Discovery sends multicast to 239.255.255.250 on UDP 4001. DLight binds UDP 4002 
 - Use guided setup to discover Govee LAN lights, add WLED controllers by private IPv4 address, blink a light to identify it physically and assign names and rooms.
 - Adjust power, brightness, RGB or white temperature. Control one device, a room, a saved group or all lights. The group preview follows the first member.
 - Paint 12 positions on an H1630, then press **Apply**. The layout approximates four heights with three positions each. Reassign positions in device settings.
-- Choose a scene, capture your own settings or create an animation. Combine up to four layers of moving gradients, orbit, pulse, fire and looping keyframes. The server streams at a target of 10 frames per second.
+- Choose a scene beside the lamp, filter by mood or search by name. Capture your own settings or create an animation. Combine up to four layers of moving gradients, orbit, pulse, fire and looping keyframes. The server streams at a target of 10 frames per second.
 - Schedule actions by weekday and server time. A schedule stores its targets and settings when saved. It fires at the minute boundary while the server is running. If a light is offline, DLight keeps trying for 30 minutes unless something else changes that light first. Weekly runs missed while the server is down are skipped.
 - Schedule around sunrise or sunset after saving a location in Settings, run something once with a countdown or date, or use the **Wake-up light** action to brighten slowly from dim and warm.
 - Fade any change over up to an hour. A new command replaces a running fade. Firmware scenes and Stop act at once. The Fade menu starts on **Automatic**, which uses the soft start saved with each scene and makes other changes instantly. Any other choice, including **Instant**, applies to everything.
@@ -49,11 +49,11 @@ Discovery sends multicast to 239.255.255.250 on UDP 4001. DLight binds UDP 4002 
 
 The [Natural scene pack](examples/natural-scenes.json) contains six original 12-zone animations for Wave, Fire, Cherry blossoms, Forest, Waterfall and Rainforest. These are local approximations. They use DLight’s regular animation engine and keep the selected brightness. The controller must stay running. No API key is required.
 
-The six presets are included under **Scenes → Nature animations** and in `GET /api/presets`. No import is needed. To keep editable copies in Saved, send individual objects from the array to `POST /api/create`. Saving a scene does not start playback.
+The six presets are listed with the **Nature & Sky** scenes and in `GET /api/presets`. No import is needed. To keep editable copies in Saved, send individual objects from the array to `POST /api/create`. Saving a scene does not start playback.
 
 Two optional methods for testing the manufacturer’s scenes are disabled by default.
 
-**Govee scene bridge.** Use `-only DEVICE_ID -scene-key-file PATH` with an H1630 and a private file containing one [Govee API key](https://developer.govee.com/reference/apply-you-govee-api-key). The controller queries the [dynamic scene API](https://developer.govee.com/reference/get-light-scene) on startup and shows recognized scenes under **Scenes → Natural**. If Govee cannot be reached, local control still starts and the scenes retry when selected. Selecting one sends its IDs and the selected device ID and model to Govee. Other controls remain local. Keep the key outside Git and accessible only to the service account. The bridge does not need Govee Desktop. For one-shot use without opening any server ports, add `-scene-action list` to list supported modes or `-scene-action natural_wave` to play Wave. The bridge requires an account that supports the device. Its live behavior needs confirmation on your setup.
+**Govee scene bridge.** Use `-only DEVICE_ID -scene-key-file PATH` with an H1630 and a private file containing one [Govee API key](https://developer.govee.com/reference/apply-you-govee-api-key). The controller queries the [dynamic scene API](https://developer.govee.com/reference/get-light-scene) on startup and shows recognized scenes under the **Govee** scene filter. If Govee cannot be reached, local control still starts and the scenes retry when selected. Selecting one sends its IDs and the selected device ID and model to Govee. Other controls remain local. Keep the key outside Git and accessible only to the service account. The bridge does not need Govee Desktop. For one-shot use without opening any server ports, add `-scene-action list` to list supported modes or `-scene-action natural_wave` to play Wave. The bridge requires an account that supports the device. Its live behavior needs confirmation on your setup.
 
 **Experimental LAN test.** On the test H1630, these commands produced a steady red light instead of the expected Wave and Fire animations. For protocol testing only, download the model catalog once, then pass the local JSON file at startup.
 
