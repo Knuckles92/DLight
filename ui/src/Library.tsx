@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { Check, Play, Trash2, PenLine, Sparkles } from "lucide-react";
+import { Check, Plus, Search, Trash2, PenLine, Sparkles } from "lucide-react";
 import { Art } from "./Art";
 import {
   key,
   lookOf,
   preview,
+  sceneKey,
   suggestedRooms,
   type Entry,
   type Scene,
@@ -15,62 +16,129 @@ import {
 import { FadeSelect } from "./Fade";
 import { TimingFields, type Timing } from "./Timing";
 
-export function Cards({
-  list,
+export function SceneLibrary({
+  scenes,
+  notes,
+  playing,
   run,
   edit,
   remove,
+  create,
 }: {
-  list: Scene[];
+  scenes: Scene[];
+  /** Text shown above the scenes of one group. */
+  notes: Record<string, string>;
+  playing?: string;
   run: (s: Scene) => void;
-  edit?: (s: Scene) => void;
-  remove?: (id: string) => void;
+  edit: (s: Scene) => void;
+  remove: (id: string) => void;
+  create?: () => void;
 }) {
+  const [choice, setChoice] = useState("All"),
+    [query, setQuery] = useState("");
+  const groups = ["All", ...new Set(scenes.map((s) => s.group || "Other"))];
+  // A group can disappear when another light is selected.
+  const group = groups.includes(choice) ? choice : "All",
+    words = query.trim().toLowerCase();
+  const list = scenes.filter(
+    (s) =>
+      (group === "All" || (s.group || "Other") === group) &&
+      (s.name + " " + (s.group || "")).toLowerCase().includes(words),
+  );
   return (
-    <div className="scenes">
-      {list.map((s) => (
-        <div className="scene" key={s.id || s.name}>
-          <button onClick={() => run(s)} title={"Apply " + s.name}>
-            {s.id ? (
-              <div
-                className="custom-art"
-                style={{
-                  background:
-                    "linear-gradient(145deg," +
-                    preview(s.look).join(",") +
-                    "," +
-                    preview(s.look)[0] +
-                    ")",
-                }}
-              />
-            ) : (
-              <Art n={s.art} />
-            )}
-            <i>
-              <Play size={12} fill="currentColor" />
-            </i>
-            <span>{s.name}</span>
+    <section className="panel library" aria-label="Scenes">
+      <div className="library-head">
+        <div className="line flex-wrap">
+          <h2>Scenes</h2>
+          <label className="search">
+            <Search size={16} />
+            <input
+              type="search"
+              aria-label="Search scenes"
+              placeholder="Search scenes"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </label>
+          <button
+            className="primary"
+            disabled={!create}
+            title={create ? undefined : "Select H1630 lamps to animate them"}
+            onClick={create}
+          >
+            <Plus /> New animation
           </button>
-          {((s.id && remove) || (s.look.layers && edit)) && (
-            <div className="sceneTools">
-              {s.look.layers && edit && (
-                <button
-                  title={s.id ? "Edit animation" : "Customize " + s.name}
-                  onClick={() => edit(s)}
-                >
-                  <PenLine />
-                </button>
-              )}
-              {s.id && remove && (
-                <button title="Delete scene" onClick={() => remove(s.id!)}>
-                  <Trash2 />
-                </button>
-              )}
-            </div>
-          )}
         </div>
-      ))}
-    </div>
+        <div className="moods" role="group" aria-label="Filter scenes">
+          {groups.map((g) => (
+            <button
+              key={g}
+              aria-pressed={group === g}
+              className={group === g ? "active" : ""}
+              onClick={() => setChoice(g)}
+            >
+              {g}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="library-body">
+        {notes[group] && <p className="mb-4">{notes[group]}</p>}
+        <div className="scenes">
+          {list.map((s) => {
+            const on = sceneKey(s) === playing;
+            return (
+              <div className={on ? "scene playing" : "scene"} key={sceneKey(s)}>
+                <button
+                  aria-pressed={on}
+                  onClick={() => run(s)}
+                  title={"Apply " + s.name}
+                >
+                  {s.id ? (
+                    <div
+                      className="custom-art"
+                      style={{
+                        background:
+                          "linear-gradient(145deg," +
+                          preview(s.look).join(",") +
+                          "," +
+                          preview(s.look)[0] +
+                          ")",
+                      }}
+                    />
+                  ) : (
+                    <Art n={s.art} />
+                  )}
+                  {on && <i>Playing</i>}
+                  <span>{s.name}</span>
+                </button>
+                {(s.id || s.look.layers) && (
+                  <div className="sceneTools">
+                    {s.look.layers && (s.id || create) && (
+                      <button
+                        title={s.id ? "Edit " + s.name : "Customize " + s.name}
+                        onClick={() => edit(s)}
+                      >
+                        <PenLine />
+                      </button>
+                    )}
+                    {s.id && (
+                      <button
+                        title={"Delete " + s.name}
+                        onClick={() => remove(s.id!)}
+                      >
+                        <Trash2 />
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </div>
+        {!list.length && <p role="status">No scenes match that search.</p>}
+      </div>
+    </section>
   );
 }
 export function DeviceForm({

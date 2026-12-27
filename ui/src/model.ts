@@ -101,6 +101,8 @@ export type Scene = {
   look: Look;
   art: number;
   id?: string;
+  /** Library filter this scene is listed under. */
+  group?: string;
 };
 export const lookOf = ({
   mode,
@@ -201,6 +203,40 @@ export function preview(l: Look) {
     l.layers?.[0]?.colors ?? [l.color || "#a576ff"]
   );
 }
+/** The brightest preview color, so a dark first stop still reads as a dot. */
+export const accent = (l: Look) =>
+  preview(l).reduce((a, b) => (hsv(b)[2] > hsv(a)[2] ? b : a));
+// Key order differs between the server and presets, so sort before comparing.
+const canonical = (v: unknown): string =>
+  JSON.stringify(v, (_, x) =>
+    x && typeof x === "object" && !Array.isArray(x)
+      ? Object.fromEntries(
+          Object.entries(x).sort(([a], [b]) => (a < b ? -1 : 1)),
+        )
+      : x,
+  );
+const signatures = new WeakMap<Look, string>();
+/** Identifies what a look shows, ignoring its brightness and fade. */
+export function signature(l: Look): string {
+  let s = signatures.get(l);
+  if (!s) {
+    s =
+      l.mode +
+      ":" +
+      (l.mode === "animation"
+        ? canonical(l.layers)
+        : l.mode === "zones"
+          ? canonical(l.zones)
+          : l.mode === "color"
+            ? l.color?.toLowerCase()
+            : l.mode === "white"
+              ? l.kelvin
+              : "");
+    signatures.set(l, s);
+  }
+  return s;
+}
+export const sceneKey = (s: Scene) => s.id || (s.group ?? "") + "/" + s.name;
 export function key() {
   return Date.now().toString(36) + Math.random().toString(36).slice(2);
 }

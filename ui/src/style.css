@@ -329,10 +329,7 @@ header > .line {
   z-index: -1;
 }
 .badge,
-.stop {
-  position: absolute;
-  top: 20px;
-  left: 20px;
+.roomTools button {
   display: flex;
   align-items: center;
   font-size: 12px;
@@ -344,9 +341,22 @@ header > .line {
   border-radius: 20px;
   padding: 7px 13px;
 }
-.stop {
-  left: auto;
+.badge {
+  position: absolute;
+  top: 20px;
+  left: 20px;
+  max-width: calc(100% - 40px);
+}
+.roomTools {
+  position: absolute;
+  top: 20px;
   right: 20px;
+  display: flex;
+  gap: 8px;
+}
+.roomTools svg {
+  width: 13px;
+  height: 13px;
 }
 .brightness {
   position: absolute;
@@ -538,8 +548,8 @@ input.temperature {
 }
 .scenes {
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(min(164px, 46%), 1fr));
+  gap: 12px;
 }
 .scene {
   position: relative;
@@ -547,13 +557,17 @@ input.temperature {
 }
 .scene > button {
   display: block;
-  height: clamp(110px, 9.4vw, 148px);
+  aspect-ratio: 3 / 2;
   width: 100%;
   isolation: isolate;
   overflow: hidden;
   border-radius: 14px;
   position: relative;
   box-shadow: inset 0 0 0 1px #ffffff18;
+}
+.scene.playing > button {
+  outline: 3px solid var(--purple);
+  outline-offset: 2px;
 }
 .scene > button > svg,
 .custom-art,
@@ -574,47 +588,99 @@ input.temperature {
   transform: scale(1.06);
 }
 .scene span {
-  display: block;
-  font-size: 14px;
+  font-size: 13.5px;
+  line-height: 1.25;
   text-align: left;
   position: absolute;
-  bottom: 13px;
-  left: 14px;
-  right: 8px;
-  text-overflow: ellipsis;
-  overflow: hidden;
-  white-space: nowrap;
-}
-.scene i,
-.sceneTools button {
-  background: #12121b44;
-  border: 1px solid #ffffff2a;
-  backdrop-filter: blur(10px);
-  border-radius: 50%;
-  width: 25px;
-  height: 25px;
-  display: grid;
-  place-items: center;
+  bottom: 11px;
+  left: 13px;
+  right: 10px;
+  overflow-wrap: anywhere;
+  text-shadow: 0 1px 5px #000a;
 }
 .scene i {
   position: absolute;
-  right: 10px;
-  top: 10px;
-}
-.scene i svg {
-  height: 11px;
-  width: 11px;
+  left: 9px;
+  top: 9px;
+  padding: 3px 9px;
+  border-radius: 12px;
+  background: var(--purple);
+  color: #1b112c;
+  font-size: 11.5px;
+  font-style: normal;
+  font-weight: 760;
 }
 .sceneTools {
   display: flex;
-  gap: 4px;
+  gap: 5px;
   position: absolute;
-  left: 9px;
-  top: 10px;
+  right: 8px;
+  top: 8px;
+}
+.sceneTools button {
+  background: #12121bb8;
+  border: 1px solid #ffffff2a;
+  border-radius: 50%;
+  width: 29px;
+  height: 29px;
 }
 .sceneTools svg {
   height: 14px;
   width: 14px;
+}
+/* Touch screens have no hover, so the tools stay visible there. */
+@media (hover: hover) {
+  .sceneTools {
+    opacity: 0;
+    transition: opacity 0.18s;
+  }
+  .scene:hover .sceneTools,
+  .sceneTools:focus-within {
+    opacity: 1;
+  }
+}
+.panel.library {
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.library-head {
+  display: grid;
+  gap: 14px;
+  padding: 18px 22px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.library-head h2 {
+  margin-right: auto;
+}
+.library-body {
+  padding: 18px 22px 24px;
+}
+.search {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 40px;
+  padding: 0 12px;
+  width: 210px;
+  border-radius: 10px;
+  border: 1px solid #33333e;
+  background: #141419;
+  color: var(--muted);
+}
+.search:focus-within {
+  border-color: var(--purple);
+}
+.search svg {
+  flex: none;
+}
+.search input[type="search"] {
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
 }
 .stack {
   display: flex;
@@ -779,16 +845,6 @@ fieldset legend {
   .panel {
     padding: 20px;
   }
-  .scenes {
-    gap: 10px;
-  }
-  .scene span {
-    font-size: 13px;
-    left: 10px;
-  }
-  .scene > button {
-    height: 108px;
-  }
   aside {
     padding-inline: 10px;
   }
@@ -860,11 +916,23 @@ fieldset legend {
     left: 21px;
     right: 21px;
   }
-  .scenes {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+  .library-head,
+  .library-body {
+    padding-inline: 16px;
   }
-  .scene > button {
-    height: 115px;
+  .search {
+    order: 1;
+    width: 100%;
+  }
+  .library .moods {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    margin-inline: -16px;
+    padding-inline: 16px;
+    scrollbar-width: none;
+  }
+  .library .moods button {
+    flex: none;
   }
   header {
     margin-bottom: 19px;
@@ -913,12 +981,8 @@ fieldset legend {
   .panel {
     padding: 15px;
   }
-  .scene span {
-    font-size: 12px;
-    left: 8px;
-  }
   .scenes {
-    gap: 6px;
+    gap: 8px;
   }
   .switch {
     width: 52px;
@@ -1010,6 +1074,83 @@ fieldset legend {
   gap: 10px;
   white-space: nowrap;
 }
+.columns {
+  display: grid;
+  gap: 18px;
+}
+.desktop {
+  display: none;
+}
+/* The sidebar already names the page and the server state. */
+@media (min-width: 941px) {
+  .top {
+    display: none;
+  }
+  .desktop {
+    display: flex;
+  }
+  .content.controller {
+    width: auto;
+    margin: 0;
+    padding: 24px 32px 28px;
+  }
+  .controller header {
+    margin-bottom: 20px;
+  }
+  .controller h1 {
+    font-size: 34px;
+  }
+  .columns {
+    grid-template-columns: clamp(340px, 30vw, 480px) minmax(0, 1fr);
+    align-items: start;
+  }
+  .columns .pair {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+  }
+  .columns .room {
+    flex: 1 0 auto;
+    min-height: 220px;
+  }
+  .columns .controls {
+    flex: none;
+    gap: 14px;
+    padding: 18px 20px;
+    min-height: 420px;
+  }
+  .columns .sv {
+    min-height: 90px;
+  }
+}
+/* With enough height, only the library scrolls and the lamp stays in view. */
+@media (min-width: 941px) and (min-height: 620px) {
+  .content.controller {
+    height: 100dvh;
+    display: flex;
+    flex-direction: column;
+  }
+  .columns {
+    flex: 1;
+    min-height: 0;
+    grid-template-rows: minmax(0, 1fr);
+    align-items: stretch;
+  }
+  .columns .pair,
+  .library-body {
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #3c3b47 transparent;
+  }
+  .library {
+    min-height: 0;
+    overflow: hidden;
+  }
+  .library-body {
+    flex: 1;
+    min-height: 0;
+  }
+}
 .top .soft {
   padding: 6px 11px;
 }
@@ -1053,8 +1194,7 @@ aside {
   min-height: 100dvh;
   background:
     radial-gradient(circle at 22% 8%, #9772f51a, transparent 42%),
-    radial-gradient(circle at 82% 14%, #ff944812, transparent 38%),
-    var(--base);
+    radial-gradient(circle at 82% 14%, #ff944812, transparent 38%), var(--base);
   display: flex;
   flex-direction: column;
   padding-bottom: env(safe-area-inset-bottom);
@@ -1588,7 +1728,9 @@ aside {
   height: 70px;
   border-radius: 22px 22px 12px 12px;
   border: 1px solid #ffffff2a;
-  transition: background 0.45s, box-shadow 0.45s;
+  transition:
+    background 0.45s,
+    box-shadow 0.45s;
 }
 .spark-lamp span {
   font-size: 12px;

@@ -16,21 +16,19 @@ import {
   Menu,
   X,
   RefreshCw,
-  ArrowRight,
   Square,
   Trash2,
   PenLine,
-  Wifi,
   LayoutGrid,
   Undo2,
   Sparkles,
 } from "lucide-react";
 import { Lamp } from "./Art";
 import { Controls, Brightness, Mixer } from "./Editor";
-import { Cards, DeviceForm, EntryForm } from "./Library";
+import { SceneLibrary, DeviceForm, EntryForm } from "./Library";
 import { Onboarding } from "./Onboarding";
 import Sync from "./Sync";
-import { AUTO, FadeSelect, left } from "./Fade";
+import { AUTO, left } from "./Fade";
 import { describe, repeats } from "./Timing";
 import { InstallPanel, LocationForm } from "./Server";
 import {
@@ -45,6 +43,9 @@ import {
   scenes,
   nativeScenes,
   nativeModes,
+  accent,
+  signature,
+  sceneKey,
   modelLabel,
   isDefaultName,
 } from "./model";
@@ -52,7 +53,6 @@ import "./style.css";
 
 const nav = [
   ["Controller", SlidersHorizontal],
-  ["Scenes", Layers3],
   ["Schedules", Timer],
   ["Live sync", AudioLines],
   ["Settings", Settings2],
@@ -81,7 +81,7 @@ function App() {
     [toast, notify] = useState(""),
     [pending, work] = useState(0),
     [fade, setFade] = useState(AUTO),
-    [mood, setMood] = useState("All");
+    [applied, setApplied] = useState("");
   const timer = useRef(0),
     generation = useRef(0),
     notice = useRef(0);
@@ -113,7 +113,7 @@ function App() {
           };
           setNatural(
             rows.map(({ name, mode }) => ({
-              name,
+              name: "Govee · " + name,
               look: { mode },
               art: art[mode] ?? 0,
             })),
@@ -147,10 +147,15 @@ function App() {
       clearTimeout(t);
     };
   }, []);
+  // The studio previews its animation on the lamp only while it is open.
+  function closeDialog() {
+    dialog("");
+    setDraft((d) => (d?.mode === "animation" ? null : d));
+  }
   useEffect(() => {
     const escape = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        dialog("");
+        closeDialog();
         toggle(false);
       }
     };
@@ -165,16 +170,6 @@ function App() {
       .filter((i) => i.kind === "scene")
       .map((i) => ({ id: i.id, name: i.name, art: 0, look: lookOf(i) })),
     presets = [...saved, ...scenes, ...nature],
-    moods = [
-      "All",
-      ...new Set(scenes.map((s) => s.mood).filter((m): m is string => !!m)),
-    ],
-    // Firmware scenes have their own section, On the lamp.
-    visibleScenes = scenes.filter(
-      (s) =>
-        !nativeModes.includes(s.look.mode) &&
-        (mood === "All" || s.mood === mood),
-    ),
     schedules = items.filter((i) => i.kind === "schedule");
   const rooms = [...new Set(lights.map((l) => l.room).filter(Boolean))];
   const initial = lights.find((l) => l.id === "demo-1") ?? lights[0];
@@ -205,6 +200,27 @@ function App() {
     },
     advanced = selected.every((l) => l.model === "H1630"),
     ready = connected && !!first && selected.every((l) => l.online);
+  const library: Scene[] = [
+    ...saved.map((s) => ({ ...s, group: "Saved" })),
+    ...scenes
+      // Firmware scenes are listed once, under On the lamp.
+      .filter((s) => !nativeModes.includes(s.look.mode))
+      .map((s) => ({ ...s, group: s.mood })),
+    ...(advanced
+      ? [
+          ...nature.map((s) => ({ ...s, group: "Nature & Sky" })),
+          ...nativeScenes.map((s) => ({ ...s, group: "On the lamp" })),
+          ...natural.map((s) => ({ ...s, group: "Govee" })),
+        ]
+      : []),
+  ];
+  // Copies of a scene look alike. Prefer the one chosen here.
+  const shown = first ? signature(light) : "",
+    matches =
+      light.on && first
+        ? library.filter((s) => signature(s.look) === shown)
+        : [],
+    playing = matches.find((s) => sceneKey(s) === applied) ?? matches[0];
   const show = (s: string) => {
     notify(s);
     clearTimeout(notice.current);
@@ -282,7 +298,7 @@ function App() {
   };
   const save = async (item: object) => {
     if (await action("save", item)) {
-      dialog("");
+      closeDialog();
       show("Saved");
     }
   };
@@ -301,6 +317,7 @@ function App() {
     }
   };
   const apply = (s: Scene) => {
+    setApplied(sceneKey(s));
     send(s.look).then((ok) => {
       if (ok) show(s.name + " applied");
     });
@@ -308,7 +325,10 @@ function App() {
   const sceneLook = draft ? { brightness: light.brightness, ...draft } : light;
   function customize(s: Scene) {
     setDraft(s.look);
-    open("mixer");
+    open(
+      "mixer",
+      items.find((i) => i.id === s.id),
+    );
   }
   const [setupOpen, setSetupOpen] = useState(false);
   const onboardAuto = useRef(false);
@@ -367,6 +387,24 @@ function App() {
   const running = ["animation", "zones", "live", ...lampModes].includes(
     light.mode,
   );
+  const undo = (
+    <>
+      {pending > 0 && <RefreshCw size={14} className="spin" />}
+      {!!data.undo && (
+        <button
+          className="soft"
+          title="Undo the last change to your lights"
+          disabled={!connected}
+          onClick={async () => {
+            cancelDraft();
+            if (await action("undo", {})) show("Change undone");
+          }}
+        >
+          <Undo2 /> Undo
+        </button>
+      )}
+    </>
+  );
   if (showOnboarding) {
     return (
       <>
@@ -409,7 +447,7 @@ function App() {
           </button>
         </div>
         <nav>
-          {nav.slice(0, 4).map(([name, Icon], i) => (
+          {nav.slice(0, 3).map(([name, Icon], i) => (
             <button
               key={name}
               onClick={() => navigate(i)}
@@ -436,9 +474,7 @@ function App() {
             >
               <LampFloor />
               <span>{l.name}</span>
-              <i
-                style={{ color: l.on && l.online ? preview(l)[0] : "#53535e" }}
-              />
+              <i style={{ color: l.on && l.online ? accent(l) : "#53535e" }} />
             </button>
           ))}
           {!lights.length && (
@@ -487,8 +523,8 @@ function App() {
         <footer>
           <nav>
             <button
-              className={page === 4 ? "active" : ""}
-              onClick={() => navigate(4)}
+              className={page === 3 ? "active" : ""}
+              onClick={() => navigate(3)}
             >
               <Settings2 />
               Settings
@@ -522,25 +558,11 @@ function App() {
             </>
           )}
           <div className="ml-auto line small">
-            {pending > 0 && <RefreshCw size={14} className="spin" />}
-            {!!data.undo && (
-              <button
-                className="soft"
-                title="Undo the last change to your lights"
-                disabled={!connected}
-                onClick={async () => {
-                  cancelDraft();
-                  if (await action("undo", {})) show("Change undone");
-                }}
-              >
-                <Undo2 /> Undo
-              </button>
-            )}
-            <Wifi size={16} />
-            {data.demo ? "Demo mode" : connected ? "Local network" : "Offline"}
+            {undo}
+            {!connected && "Offline"}
           </div>
         </div>
-        <div className="content">
+        <div className={page === 0 && first ? "content controller" : "content"}>
           {page === 0 && first ? (
             <>
               <header>
@@ -554,6 +576,7 @@ function App() {
                   </p>
                 </div>
                 <div className="line">
+                  <span className="line desktop">{undo}</span>
                   <span className="status">
                     <i className={ready ? "dot" : "dot down"} />
                     {ready ? "Online" : "Offline"}
@@ -584,72 +607,101 @@ function App() {
                 </div>
               </header>
               {light.error && <p role="alert">{light.error}</p>}
-              <div className="pair">
-                <div className="room">
-                  <Lamp
-                    look={
-                      !draft && light.frame
-                        ? { ...light, zones: light.frame }
-                        : sceneLook
-                    }
-                    on={light.on || !!draft}
-                    brightness={light.brightness || 1}
-                  />
-                  <div className="badge">
-                    <i style={{ background: preview(sceneLook)[0] }} />
-                    {draft
-                      ? "Preview"
-                      : light.fade
-                        ? "Fading · " + left(light.fade.remaining)
-                        : !light.on
-                          ? "Off"
-                          : (
-                              {
-                                white: "White",
-                                color: "Solid color",
-                                zones: "12 zones",
-                                animation: "Animation",
-                                rainbow: "Rainbow",
-                                live: "Live sync",
-                              } as Record<string, string>
-                            )[light.mode] ||
-                            lampScenes.find((s) => s.look.mode === light.mode)
-                              ?.name}
+              <div className="columns">
+                <div className="pair">
+                  <div className="room">
+                    <Lamp
+                      look={
+                        !draft && light.frame
+                          ? { ...light, zones: light.frame }
+                          : sceneLook
+                      }
+                      on={light.on || !!draft}
+                      brightness={light.brightness || 1}
+                    />
+                    <div className="badge">
+                      <i style={{ background: accent(sceneLook) }} />
+                      {draft
+                        ? "Preview"
+                        : light.fade
+                          ? "Fading · " + left(light.fade.remaining)
+                          : !light.on
+                            ? "Off"
+                            : (
+                                {
+                                  white: "White",
+                                  color: "Solid color",
+                                  zones: "12 zones",
+                                  animation: playing?.name ?? "Animation",
+                                  rainbow: "Rainbow",
+                                  live: "Live sync",
+                                } as Record<string, string>
+                              )[light.mode] ||
+                              lampScenes.find((s) => s.look.mode === light.mode)
+                                ?.name}
+                    </div>
+                    <div className="roomTools">
+                      {light.mode === "animation" &&
+                        light.layers &&
+                        advanced && (
+                          <button
+                            title="Edit current animation"
+                            onClick={() => {
+                              setDraft(lookOf(light));
+                              open("mixer");
+                            }}
+                          >
+                            <PenLine /> Edit
+                          </button>
+                        )}
+                      {running && (
+                        <button onClick={() => send({ mode: "stop" })}>
+                          <Square /> Stop
+                        </button>
+                      )}
+                    </div>
+                    <Brightness
+                      value={light.brightness || 1}
+                      send={(brightness) =>
+                        queue({ mode: "brightness", brightness })
+                      }
+                    />
                   </div>
-                  {running && (
-                    <button
-                      className="stop"
-                      onClick={() => send({ mode: "stop" })}
-                    >
-                      <Square size={13} /> Stop
-                    </button>
-                  )}
-                  <Brightness
-                    value={light.brightness || 1}
-                    send={(brightness) =>
-                      queue({ mode: "brightness", brightness })
-                    }
+                  <Controls
+                    key={current}
+                    light={light}
+                    change={queue}
+                    send={send}
+                    save={() => open("scene")}
+                    select={setDraft}
+                    advanced={advanced}
+                    fade={fade}
+                    setFade={setFade}
                   />
                 </div>
-                <Controls
-                  key={current}
-                  light={light}
-                  change={queue}
-                  send={send}
-                  save={() => open("scene")}
-                  select={setDraft}
-                  advanced={advanced}
-                  fade={fade}
-                  setFade={setFade}
+                <SceneLibrary
+                  scenes={library}
+                  notes={{
+                    "On the lamp":
+                      "Firmware scenes run on the H1630. Availability varies by firmware.",
+                    Govee: cloudScenes
+                      ? "These scenes use Govee’s online service for the selected H1630."
+                      : "Experimental LAN playback. Some H1630 lamps show solid red. Use Stop to return to the underlying color.",
+                  }}
+                  playing={playing && sceneKey(playing)}
+                  run={apply}
+                  edit={customize}
+                  remove={remove}
+                  create={
+                    ready && advanced
+                      ? () => {
+                          setDraft(null);
+                          open("mixer");
+                        }
+                      : undefined
+                  }
                 />
               </div>
-              <div className="sectionHead">
-                <h2>Quick scenes</h2>
-                <button className="link" onClick={() => navigate(1)}>
-                  View all <ArrowRight />
-                </button>
-              </div>
-              <Cards list={presets.slice(0, 6)} run={apply} />
             </>
           ) : (
             <>
@@ -660,7 +712,6 @@ function App() {
                     {
                       [
                         "Turn on LAN Control in Govee Home to get started.",
-                        "Choose a look or design a layered animation.",
                         "Schedules run on the server · " + data.timezone,
                         "Use a screen or microphone to drive your lights.",
                         "Manage lights, rooms and connections.",
@@ -668,6 +719,7 @@ function App() {
                     }
                   </p>
                 </div>
+                <span className="line desktop">{undo}</span>
               </header>
               {page === 0 && (
                 <div className="panel stack">
@@ -685,16 +737,13 @@ function App() {
                     <button className="primary" onClick={scan}>
                       Scan again
                     </button>
-                    <button
-                      className="soft"
-                      onClick={() => setSetupOpen(true)}
-                    >
+                    <button className="soft" onClick={() => setSetupOpen(true)}>
                       <Sparkles size={15} /> Open setup guide
                     </button>
                   </div>
                 </div>
               )}
-              {page > 0 && page < 4 && (
+              {page > 0 && page < 3 && (
                 <div className="line target flex-wrap">
                   <LampFloor />
                   <select
@@ -720,21 +769,6 @@ function App() {
                     ))}
                   </select>
                   {page === 1 && (
-                    <FadeSelect auto value={fade} change={setFade} />
-                  )}
-                  {page === 1 && (
-                    <button
-                      disabled={!ready || !advanced}
-                      className="primary ml-auto"
-                      onClick={() => {
-                        setDraft(null);
-                        open("mixer");
-                      }}
-                    >
-                      <Plus /> Animation
-                    </button>
-                  )}
-                  {page === 2 && (
                     <button
                       className="primary ml-auto"
                       disabled={!first}
@@ -746,100 +780,6 @@ function App() {
                 </div>
               )}
               {page === 1 && (
-                <>
-                  {running && (
-                    <div className="line flex-wrap">
-                      <button
-                        className="soft"
-                        onClick={() => send({ mode: "stop" })}
-                      >
-                        Stop{" "}
-                        {lampScenes.find((s) => s.look.mode === light.mode)
-                          ?.name ?? light.mode}
-                      </button>
-                      {light.mode === "animation" &&
-                        light.layers &&
-                        advanced && (
-                          <button
-                            className="soft"
-                            onClick={() => {
-                              setDraft(lookOf(light));
-                              open("mixer");
-                            }}
-                          >
-                            <PenLine /> Edit current animation
-                          </button>
-                        )}
-                    </div>
-                  )}
-                  {saved.length > 0 && (
-                    <>
-                      <h2 className="sectionHead">Saved</h2>
-                      <Cards
-                        list={saved}
-                        run={apply}
-                        edit={(s) => {
-                          setDraft(s.look);
-                          open(
-                            "mixer",
-                            items.find((i) => i.id === s.id),
-                          );
-                        }}
-                        remove={remove}
-                      />
-                    </>
-                  )}
-                  {advanced && nature.length > 0 && (
-                    <section aria-label="Nature animations">
-                      <h2 className="sectionHead">Nature animations</h2>
-                      <Cards list={nature} run={apply} edit={customize} />
-                    </section>
-                  )}
-                  {advanced && natural.length > 0 && (
-                    <section aria-label="Natural">
-                      <h2 className="sectionHead">Natural</h2>
-                      <p className="mb-4">
-                        {cloudScenes
-                          ? "These scenes use Govee’s online service for the selected H1630."
-                          : "Experimental LAN playback. Some H1630 lamps show solid red. Use Stop to return to the underlying color."}
-                      </p>
-                      <Cards list={natural} run={apply} />
-                    </section>
-                  )}
-                  <div className="sectionHead flex-wrap">
-                    <h2>DLight scenes</h2>
-                    <div className="moods" role="tablist" aria-label="Filter scenes by mood">
-                      {moods.map((m) => (
-                        <button
-                          key={m}
-                          role="tab"
-                          aria-selected={mood === m}
-                          className={mood === m ? "active" : ""}
-                          onClick={() => setMood(m)}
-                        >
-                          {m}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                  <Cards
-                    list={visibleScenes}
-                    run={apply}
-                    edit={advanced ? customize : undefined}
-                  />
-                  {advanced && (
-                    <>
-                      <h2 className="sectionHead">On the lamp</h2>
-                      <p className="mb-4">
-                        Firmware scenes run on the H1630. Availability varies by
-                        firmware.
-                      </p>
-                      <Cards list={nativeScenes} run={apply} />
-                    </>
-                  )}
-                </>
-              )}
-              {page === 2 && (
                 <div className="stack">
                   {schedules.length === 0 && (
                     <div className="panel stack">
@@ -891,8 +831,8 @@ function App() {
                   ))}
                 </div>
               )}
-              {page === 3 && <Sync ids={ids} enabled={ready && advanced} />}
-              {page === 4 && (
+              {page === 2 && <Sync ids={ids} enabled={ready && advanced} />}
+              {page === 3 && (
                 <div className="stack">
                   <div className="panel stack">
                     <div className="line flex-wrap">
@@ -1004,7 +944,7 @@ function App() {
         <div
           className="overlay"
           onMouseDown={(e) => {
-            if (e.target === e.currentTarget) dialog("");
+            if (e.target === e.currentTarget) closeDialog();
           }}
         >
           <div className="modal panel stack" role="dialog" aria-modal="true">
@@ -1023,7 +963,7 @@ function App() {
               <button
                 aria-label="Close"
                 className="ml-auto"
-                onClick={() => dialog("")}
+                onClick={closeDialog}
               >
                 <X />
               </button>
@@ -1050,17 +990,7 @@ function App() {
                 kind={modal}
                 all={lights}
                 targets={ids}
-                presets={
-                  advanced
-                    ? [
-                        ...presets,
-                        ...natural.map((s) => ({
-                          ...s,
-                          name: "Natural · " + s.name,
-                        })),
-                      ]
-                    : presets
-                }
+                presets={advanced ? [...presets, ...natural] : presets}
                 look={editing && modal === "schedule" ? editing : sceneLook}
                 prev={editing}
                 sun={data.sun}
