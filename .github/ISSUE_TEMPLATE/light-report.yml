@@ -1,0 +1,61 @@
+name: Light report
+description: Suggest a model, share a manufacturer reference or report what worked or failed.
+title: "[Light] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        One model per issue, including brands DLight doesn't support yet. Search for your model first. If there's already a report, add a comment there.
+
+        **Share only the model number.** Omit serial numbers, device IDs, IP and MAC addresses, room and device names, account details, keys and tokens. Please leave out logs, screenshots, packet captures and raw DLight output.
+  - type: input
+    id: model
+    attributes:
+      label: Brand and exact model
+      description: Include any regional or hardware suffix from the label.
+      placeholder: Govee H6008
+    validations:
+      required: true
+  - type: dropdown
+    id: evidence
+    attributes:
+      label: What did you check?
+      options:
+        - Product documentation or support request only
+        - Tried discovery, light missing or offline
+        - Light online, no changes attempted
+        - Tried controls on a physical light
+        - Simulator or software tests only
+    validations:
+      required: true
+  - type: input
+    id: setup
+    attributes:
+      label: Firmware and connection
+      description: Include firmware version, controller or bridge model and connection method if known.
+      placeholder: Wi-Fi firmware 1.2.3, local Wi-Fi, LAN Control enabled
+  - type: input
+    id: version
+    attributes:
+      label: DLight version and operating system
+      description: A release name, build date or commit is helpful if you ran DLight.
+  - type: textarea
+    id: observations
+    attributes:
+      label: What did you find?
+      description: |
+        For a request, describe the feature you want and link the manufacturer's public documentation if available.
+        For a test, include the steps, what DLight reported and what you saw on the light. Mention failures or untested features. Discovery alone is useful.
+      placeholder: |
+        Found the light online. Set brightness to 30% from 60%.
+        DLight showed 30% after polling. The lamp visibly dimmed.
+        I didn't test color, white temperature or animations.
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy check
+      options:
+        - label: I removed personal details, network addresses, identifiers and credentials.
+          required: true

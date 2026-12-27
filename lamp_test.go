@@ -12,6 +12,7 @@ import (
 // fakeLamp answers the LAN protocol like an H1630, including its habit of
 // ignoring frames without complaint when it is not in streaming mode.
 type fakeLamp struct {
+	model      string
 	mu         sync.Mutex
 	conn       *net.UDPConn
 	on, armed  bool
@@ -122,12 +123,19 @@ func (f *fakeLamp) view() (v struct {
 // withLamp connects a hub to a fake lamp over loopback only.
 func withLamp(t *testing.T, path string) (*Hub, *bulb, *fakeLamp) {
 	t.Helper()
+	return withLampModel(t, path, "H1630")
+}
+
+// The model selects DLight's control path. The fake only implements the
+// replies in serve, so a passing test cannot establish hardware compatibility.
+func withLampModel(t *testing.T, path, model string) (*Hub, *bulb, *fakeLamp) {
+	t.Helper()
 	loop := &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1)}
 	conn, err := net.ListenUDP("udp4", loop)
 	if err != nil {
 		t.Fatal(err)
 	}
-	f := &fakeLamp{conn: conn, on: true, brightness: 80, color: RGB{255, 0, 0}}
+	f := &fakeLamp{model: model, conn: conn, on: true, brightness: 80, color: RGB{255, 0, 0}}
 	go f.serve()
 	t.Cleanup(func() { conn.Close() })
 	h, b := connect(t, path, f)
@@ -143,7 +151,7 @@ func connect(t *testing.T, path string, f *fakeLamp) (*Hub, *bulb) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	b := h.add("lamp", "H1630", "Lamp", f.conn.LocalAddr().(*net.UDPAddr))
+	b := h.add("lamp", f.model, "Lamp", f.conn.LocalAddr().(*net.UDPAddr))
 	go h.receive()
 	done := make(chan struct{})
 	stopped := make(chan struct{})

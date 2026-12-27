@@ -7,8 +7,12 @@
 !/.gitattributes
 !/.dockerignore
 !/.github/
+!/.github/ISSUE_TEMPLATE/
+!/.github/ISSUE_TEMPLATE/light-report.yml
+!/.github/pull_request_template.md
 !/.github/workflows/
 !/.github/workflows/check.yml
+!/.github/workflows/release.yml
 !/Dockerfile
 !/compose.yaml
 !/Start DLight.bat
@@ -16,6 +20,7 @@
 !/LICENSE
 !/NOTICE.txt
 !/CONTRIBUTING.md
+!/SECURITY.md
 !/README.md
 
 # Controller and tests
@@ -84,6 +89,7 @@
 # Documentation and simulator-only screenshots
 !/docs/
 !/docs/API.md
+!/docs/Hardware.md
 !/examples/
 !/examples/natural-scenes.json
 !/docs/controller.png

@@ -4,7 +4,7 @@ A self-hosted lighting controller for your home network. Run one Go executable o
 
 ![DLight simulator showing the controller, color picker and quick scenes](docs/controller.png)
 
-[Mobile preview](docs/mobile.png) · [API and integrations](docs/API.md) · [Contributing](CONTRIBUTING.md) · [MIT license](LICENSE)
+[Mobile preview](docs/mobile.png) · [API and integrations](docs/API.md) · [Hardware](docs/Hardware.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [MIT license](LICENSE)
 
 ### Agent control
 
@@ -14,22 +14,25 @@ Open **Scenes → Animation** to mix effects, choose which of the 12 zones each 
 
 ## Start here
 
-Download the archive for your computer, extract it and run the executable. The simulator is a safe first stop. It uses two sample lights, a separate database by default and no device or MQTT traffic.
+Download the archive for your computer from [Releases](https://github.com/Knuckles92/DLight/releases/latest), extract it and run the executable. The simulator is a safe first stop. It uses two sample lights, a separate database by default and no device or MQTT traffic.
 
 | Target | Simulator command |
 | --- | --- |
 | Windows x64 | `.\dlight-windows-amd64.exe -demo` |
+| Apple Silicon Mac | `./dlight-darwin-arm64 -demo` |
 | Intel Mac | `./dlight-darwin-amd64 -demo` |
 | Linux x64 | `./dlight-linux-amd64 -demo` |
+| Linux ARM64 | `./dlight-linux-arm64 -demo` |
 
-Open [127.0.0.1:8738](http://127.0.0.1:8738). On macOS and Linux, if needed run `chmod +x ./dlight-*-amd64` in the extracted directory. These preview builds are unsigned.
+Open [127.0.0.1:8738](http://127.0.0.1:8738). On macOS and Linux, if needed run `chmod +x ./dlight-*` in the extracted directory. These builds are unsigned.
 
-To use real lights, stop the simulator with Ctrl+C, enable **LAN Control** in Govee Home, then run the same executable without `-demo`. Keep it running. If using Windows, the included launchers open the browser and start the server. Closing the browser leaves animations and schedules running. Stop the server with Ctrl+C so it can release active streams.
+To use real lights, stop the simulator with Ctrl+C, enable **LAN Control** in Govee Home, then run the same executable without `-demo`. Keep it running. On first launch, guided setup walks through discovering Govee LAN lights, registering WLED controllers on private IPv4 addresses, blinking a light to identify it and organizing rooms; you can reopen it anytime from Settings. If using Windows, the included launchers open the browser and start the server. Closing the browser leaves animations and schedules running. Stop the server with Ctrl+C so it can release active streams.
 
 Discovery sends multicast to 239.255.255.250 on UDP 4001. DLight binds UDP 4002 for discovery and replies, then sends unicast controls to UDP 4003. Keep the server and lights on the same LAN. Close other LAN controllers on that machine if the reply port is busy. A Windows installation can import names from the local Govee Desktop device cache. Otherwise rename a light from its **…** menu.
 
 ## What you can do
 
+- Use guided setup to discover Govee LAN lights, add WLED controllers by private IPv4 address, blink a light to identify it physically and assign names and rooms.
 - Adjust power, brightness, RGB or white temperature. Control one device, a room, a saved group or all lights. The group preview follows the first member.
 - Paint 12 positions on an H1630, then press **Apply**. The layout approximates four heights with three positions each. Reassign positions in device settings.
 - Choose a scene, capture your own settings or create an animation. Combine up to four layers of moving gradients, orbit, pulse, fire and looping keyframes. The server streams at a target of 10 frames per second.
@@ -63,11 +66,13 @@ The download sends the model number to Govee. Use a trusted, unmodified catalog.
 
 ### Hardware support
 
+**Have a different light?** Open **Issues → New issue → Light report** with the brand, exact model and what happened. Even a light that never appeared is useful. No coding required. The [hardware guide](docs/Hardware.md) lists models awaiting tests, how to check one light and how to contribute support.
+
 | Hardware | Controls |
 | --- | --- |
 | Govee H1630 | Power, brightness, RGB, 1000–10000 K, 12-position streaming, animations and five firmware scene commands |
 | Other Govee LAN models | Basic controls where supported, 2000–9000 K for white. Model compatibility varies. |
-| WLED | Optional manual IPv4 registration, power, brightness, first-segment solid RGB |
+| WLED | Private IPv4 registration (in setup or via `-wled`), power, brightness, first-segment solid RGB |
 
 The H1630 hardware experiments confirmed both temperature endpoints, Rainbow and a visible response to all 12 streaming slots. A slot can control multiple diodes. The other firmware scene codes are experimental. The lamp reports its underlying color during some effects. Previews are estimates and native scenes have no reliable readback. Use **Stop** to end an effect. A crash or abrupt shutdown may leave the last color visible. DLight stores names, layouts, scenes, groups and schedules. After a restart it resumes a running animation if the lamp is still on and shows the same underlying color. It does not resume live sync or finish an interrupted fade.
 

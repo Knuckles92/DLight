@@ -3,13 +3,65 @@ package main
 import (
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"io"
 	"net"
 	"net/http"
+	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 )
+
+// Exercise the generic Govee path with a fictional SKU. Check both what an
+// agent sees and what the controller actually sends to the loopback lamp.
+func TestGenericGoveeLamp(t *testing.T) {
+	h, b, lamp := withLampModel(t, ":memory:", "H0000")
+	rec := httptest.NewRecorder()
+	h.routes("").ServeHTTP(rec, httptest.NewRequest("GET", "http://localhost/api/capabilities", nil))
+	var result struct {
+		Devices []struct {
+			Model  string
+			Modes  []string
+			Kelvin []int
+			Zones  int
+		}
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &result); err != nil || len(result.Devices) != 1 {
+		t.Fatalf("capabilities: %s (%v)", rec.Body.String(), err)
+	}
+	d := result.Devices[0]
+	if d.Model != "H0000" || d.Zones != 0 || !slices.Equal(d.Kelvin, []int{2000, 9000}) {
+		t.Fatalf("generic lamp limits: %+v", d)
+	}
+	for _, mode := range []string{"zones", "live", "animation", "rainbow"} {
+		if slices.Contains(d.Modes, mode) {
+			t.Errorf("unexpected mode %s", mode)
+		}
+	}
+	send := func(l Look) error { return h.apply(Command{IDs: []string{b.ID}, Look: l}) }
+	for _, l := range []Look{{Mode: "brightness", Brightness: 30}, {Mode: "white", Kelvin: 3000}} {
+		if !slices.Contains(d.Modes, l.Mode) {
+			t.Fatalf("missing mode %s", l.Mode)
+		}
+		if err := send(l); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, l := range []Look{
+		{Mode: "white", Kelvin: 1000},
+		{Mode: "rainbow"},
+		{Mode: "animation", Layers: []Layer{{Mode: "flow", Colors: []string{"#112233", "#445566"}, Seconds: 2, Opacity: 100}}},
+	} {
+		if err := send(l); !errors.Is(err, errUnsupported) {
+			t.Fatalf("%s should be blocked, got %v", l.Mode, err)
+		}
+	}
+	if got := lamp.view(); got.brightness != 30 || got.kelvin != 3000 || got.arms != 0 || got.frames != 0 {
+		t.Fatalf("unexpected lamp state: %+v", got)
+	}
+}
 
 func TestLocalLamp(t *testing.T) {
 	loop := &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1)}
