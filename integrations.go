@@ -23,9 +23,95 @@ func (h *Hub) addWLED(ip string) error {
 	if host == nil || host.To4() == nil || !host.IsPrivate() {
 		return errors.New("WLED requires a private IPv4 address")
 	}
-	h.add("wled-"+ip, "WLED", "WLED · "+ip, &net.UDPAddr{IP: host})
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if _, exists := h.devices["wled-"+ip]; !exists {
+		h.add("wled-"+ip, "WLED", "WLED · "+ip, &net.UDPAddr{IP: host})
+	}
 	return nil
 }
+
+// loadWLED registers any WLED devices previously saved via the API.
+func (h *Hub) loadWLED() {
+	h.mu.Lock()
+	var ips []string
+	for _, item := range h.items {
+		if item.Kind == "wled" {
+			if ip, ok := strings.CutPrefix(item.ID, "wled-"); ok {
+				ips = append(ips, ip)
+			}
+		}
+	}
+	h.mu.Unlock()
+	for _, ip := range ips {
+		_ = h.addWLED(ip)
+	}
+}
+
+// registerWLED validates, probes, persists and registers a WLED device from the UI/API.
+func (h *Hub) registerWLED(ip, name, room string) error {
+	if h.demo {
+		return errors.New("WLED unavailable in simulator")
+	}
+	if h.only != "" {
+		return errors.New("WLED disabled when -only is set")
+	}
+	ip = strings.TrimSpace(ip)
+	host := net.ParseIP(ip)
+	if host == nil || host.To4() == nil || !host.IsPrivate() {
+		return errors.New("WLED requires a private IPv4 address")
+	}
+	if len(room) > 96 {
+		return errors.New("room name too long")
+	}
+	name = strings.TrimSpace(name)
+	room = strings.TrimSpace(room)
+	if name != "" && !named(name) {
+		return errors.New("invalid device name")
+	}
+	id := "wled-" + ip
+	probe := &bulb{Light: Light{ID: id, Model: "WLED"}, addr: &net.UDPAddr{IP: host}}
+	if err := h.wled(probe, nil); err != nil {
+		return fmt.Errorf("could not reach WLED at %s: %w", ip, err)
+	}
+	if err := h.store(Item{ID: id, Kind: "wled", Profile: Profile{Name: "WLED · " + ip}}, false, false); err != nil {
+		return err
+	}
+	h.mu.Lock()
+	b := h.devices[id]
+	if b == nil {
+		b = h.add(id, "WLED", "WLED · "+ip, &net.UDPAddr{IP: host})
+	}
+	b.Online = true
+	b.On = probe.On
+	b.Mode = probe.Mode
+	b.Brightness = probe.Brightness
+	b.Color = probe.Color
+	defName := b.Name
+	h.mu.Unlock()
+	if name != "" || room != "" {
+		if name == "" {
+			name = defName
+		}
+		if err := h.store(Item{ID: "device-" + id, Kind: "device", Profile: Profile{Name: name, Room: room}}, false, false); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// wledPulse sends a temporary brightness flash to a WLED device without mutating Hub state.
+func (h *Hub) wledPulse(b *bulb, on bool, bri int) error {
+	raw, _ := json.Marshal(obj{"on": on, "bri": bri, "tt": 0})
+	res, err := bridge.Post("http://"+b.addr.IP.String()+"/json/state", "application/json", bytes.NewReader(raw))
+	if err != nil {
+		return err
+	}
+	defer res.Body.Close()
+	_, _ = io.Copy(io.Discard, io.LimitReader(res.Body, 65536))
+	return nil
+}
+
 func (h *Hub) wled(b *bulb, l *Look) error {
 	url := "http://" + b.addr.IP.String() + "/json/state"
 	var res *http.Response

@@ -39,12 +39,17 @@
 !/agent_test.go
 !/command.go
 !/fade.go
+!/identify.go
 !/resume.go
 !/schedule.go
 !/live.go
 !/lamp_test.go
 !/reliability_test.go
 !/feature_test.go
+!/onboarding_test.go
+!/cmd/
+!/cmd/mocklan/
+!/cmd/mocklan/main.go
 !/docs/Agents.md
 
 # Web client
@@ -64,6 +69,7 @@
 !/ui/src/Art.tsx
 !/ui/src/Editor.tsx
 !/ui/src/Library.tsx
+!/ui/src/Onboarding.tsx
 !/ui/src/Sync.tsx
 !/ui/src/main.tsx
 !/ui/src/model.ts

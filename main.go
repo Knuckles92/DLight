@@ -144,6 +144,29 @@ func (h *Hub) routesForLogin(password, login string) http.Handler {
 			if err = decode(w, r, &struct{}{}); err == nil {
 				h.scan()
 			}
+		case "identify":
+			var req struct {
+				ID string `json:"id"`
+			}
+			if err = decode(w, r, &req); err == nil {
+				err = h.identify(req.ID)
+			}
+		case "wled":
+			var req struct {
+				IP   string `json:"ip"`
+				Name string `json:"name"`
+				Room string `json:"room"`
+			}
+			if err = decode(w, r, &req); err == nil {
+				err = h.registerWLED(req.IP, req.Name, req.Room)
+			}
+		case "onboarding":
+			var req struct {
+				Complete bool `json:"complete"`
+			}
+			if err = decode(w, r, &req); err == nil {
+				err = h.setOnboarding(req.Complete)
+			}
 		default:
 			http.NotFound(w, r)
 			return
@@ -287,10 +310,13 @@ func main() {
 	if !*demo {
 		h.sceneAPI = cloud
 		h.names = localNames()
-		if *wled != "" && *only == "" {
-			for _, ip := range strings.Split(*wled, ",") {
-				if err = h.addWLED(strings.TrimSpace(ip)); err != nil {
-					log.Fatal(err)
+		if *only == "" {
+			h.loadWLED()
+			if *wled != "" {
+				for _, ip := range strings.Split(*wled, ",") {
+					if err = h.addWLED(strings.TrimSpace(ip)); err != nil {
+						log.Fatal(err)
+					}
 				}
 			}
 		}

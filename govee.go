@@ -176,6 +176,10 @@ func (h *Hub) poll(b *bulb) {
 	wasOff := !b.On
 	b.last = time.Now()
 	b.Online = true
+	if b.Identifying {
+		h.mu.Unlock()
+		return
+	}
 	b.On = *r.Data.OnOff == 1
 	l := baseLook(r)
 	if b.resume != nil {
@@ -483,6 +487,8 @@ func (h *Hub) shutdown() {
 	h.mu.Lock()
 	h.closing = true
 	h.mu.Unlock()
+	h.stopOnce.Do(func() { close(h.stop) })
+	h.identifyWG.Wait()
 	var wg sync.WaitGroup
 	for _, b := range h.list() {
 		wg.Add(1)
