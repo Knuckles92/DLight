@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { AudioLines, Monitor, Square } from "lucide-react";
-import { hex, fromHSV, post } from "./model";
+import { hex, fromHSV } from "./model";
 
 export default function Sync({
   ids,
@@ -19,16 +19,17 @@ export default function Sync({
     set("Waiting for permission");
     let stream: MediaStream | undefined,
       ctx: AudioContext | undefined,
-      timer = 0,
-      live = false,
+      clock: Worker | undefined,
+      socket: WebSocket | undefined,
       stopped = false;
     const stop = () => {
       if (stopped) return;
       stopped = true;
-      clearTimeout(timer);
+      clock?.terminate();
+      // The server releases the lights when the connection closes.
+      socket?.close();
       stream?.getTracks().forEach((t) => t.stop());
       void ctx?.close();
-      if (live) void post("control", { mode: "stop", ids }).catch(() => {});
       active.current = null;
       set("");
       paint([]);
@@ -94,21 +95,30 @@ export default function Sync({
       }
       stream.getTracks().forEach((t) => (t.onended = stop));
       if (stopped) return;
-      set(kind);
-      async function frame() {
+      socket = new WebSocket(
+        (location.protocol === "https:" ? "wss://" : "ws://") +
+          location.host +
+          "/api/live",
+      );
+      const ws = socket;
+      ws.onclose = (e) => {
         if (stopped) return;
-        try {
-          const zones = sample();
-          paint(zones);
-          live = true;
-          await post("control", { ids, mode: "live", zones });
-          if (!stopped) timer = window.setTimeout(frame, 100);
-        } catch (e) {
-          fail((e as Error).message);
-          stop();
-        }
-      }
-      await frame();
+        fail(e.reason ? "Sync ended: " + e.reason : "Connection lost.");
+        stop();
+      };
+      clock = new Worker(new URL("./clock.ts", import.meta.url), {
+        type: "module",
+      });
+      clock.onmessage = () => {
+        // Skip a frame rather than queue it when the connection is slow.
+        if (stopped || ws.readyState !== WebSocket.OPEN || ws.bufferedAmount)
+          return;
+        const zones = sample();
+        paint(zones);
+        ws.send(JSON.stringify({ ids, zones }));
+      };
+      clock.postMessage(100);
+      set(kind);
     } catch (e) {
       fail((e as Error).message);
       stop();
@@ -119,8 +129,8 @@ export default function Sync({
       <h2>Sync this browser</h2>
       <p>
         Sample a shared screen or the microphone on this device. Only 12 colors
-        per frame go to DLight. Keep this tab open. Capture requires localhost
-        or HTTPS.
+        per frame go to DLight. Keep this page open. You can switch to another
+        tab. Capture requires localhost or HTTPS.
       </p>
       {mode ? (
         <>

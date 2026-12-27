@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"golang.org/x/net/ipv4"
+	"log"
 	"net"
 	"strings"
 	"sync"
@@ -160,39 +161,130 @@ func (h *Hub) poll(b *bulb) {
 	}
 	r, ok := h.query(b, "devStatus")
 	h.mu.Lock()
-	defer h.mu.Unlock()
+	if h.closing {
+		h.mu.Unlock()
+		return
+	}
 	if !ok {
+		b.lost = true
 		if time.Since(b.last) > 12*time.Second {
 			b.Online = false
 		}
+		h.mu.Unlock()
 		return
 	}
+	wasOff := !b.On
 	b.last = time.Now()
 	b.Online = true
 	b.On = *r.Data.OnOff == 1
 	l := baseLook(r)
-	if !b.On || (!b.Look.stream() && !b.native()) {
+	if b.resume != nil {
+		b.restore(*b.resume, l)
+	}
+	switch {
+	case !b.On:
+		if b.fade != nil {
+			b.dim = max(b.dim, b.fade.restore)
+		}
+		b.fade = nil
 		b.Look = l
-	} else {
+		if b.dim > 0 {
+			b.Brightness = b.dim
+		}
+	case b.fade != nil: // the fade sets these values
+	case b.Look.stream() || b.native():
 		b.Brightness = l.Brightness
+	default:
+		b.Look = l
+	}
+	// Someone else switched on a light that DLight had faded to nothing.
+	dim := 0
+	if wasOff && b.On && b.fade == nil {
+		dim = b.dim
+		b.dim = 0
+	}
+	streaming := b.On && b.Look.stream()
+	h.remember(b)
+	h.mu.Unlock()
+	if dim > 0 && h.verified(b, Look{Mode: "brightness", Brightness: dim}) == nil {
+		h.mu.Lock()
+		b.Brightness = dim
+		h.mu.Unlock()
+	}
+	if streaming {
+		h.keepStream(b, l)
 	}
 }
+
+// keepStream restarts streaming on a lamp that dropped out of it, such as
+// after a power cut. The lamp ignores frames in that state but keeps answering
+// polls. The caller holds the light's operation lock.
+func (h *Hub) keepStream(b *bulb, base Look) {
+	if b.armed {
+		for range 2 { // a single idle reply can be stale
+			on, ok := h.streaming(b)
+			if !ok {
+				return
+			}
+			if on {
+				h.mu.Lock()
+				b.lost = false
+				h.mu.Unlock()
+				return
+			}
+		}
+		h.mu.Lock()
+		if !b.lost && b.fade == nil && !b.sameBase(base) {
+			// The lamp never went away and has a new color, so another app
+			// took over. Show that instead of fighting it.
+			b.armed = false
+			b.Look = base
+			h.remember(b)
+			h.mu.Unlock()
+			return
+		}
+		h.mu.Unlock()
+		log.Printf("%s stopped streaming, restarting", b.Name)
+	}
+	if h.setArmed(b, true) == nil {
+		h.mu.Lock()
+		b.lost = false
+		h.mu.Unlock()
+	}
+}
+
+// streaming asks the lamp whether it accepts frames.
+func (h *Hub) streaming(b *bulb) (on, ok bool) {
+	r, ok := h.query(b, "status")
+	if !ok {
+		return false, false
+	}
+	raw, _ := base64.StdEncoding.DecodeString(r.Data.Pt)
+	if len(raw) != 6 || raw[0] != 187 || raw[3] != 178 || raw[4] > 1 || raw[5] != 8^raw[4] {
+		return false, false
+	}
+	return raw[4] == 1, true
+}
 func (h *Hub) setArmed(b *bulb, on bool) error {
+	set := func(armed, hold bool) {
+		h.mu.Lock()
+		b.armed, b.hold = armed, hold
+		h.mu.Unlock()
+	}
+	// Frames sent while leaving the stream could wake the lamp again.
+	set(b.armed, !on)
 	for range 3 {
 		if err := h.send(b, "razer", obj{"pt": streamSwitch(on)}); err != nil {
+			set(b.armed, false)
 			return err
 		}
 		time.Sleep(480 * time.Millisecond)
-		r, ok := h.query(b, "status")
-		if !ok {
-			continue
-		}
-		raw, _ := base64.StdEncoding.DecodeString(r.Data.Pt)
-		if len(raw) == 6 && raw[0] == 187 && raw[3] == 178 && raw[4] <= 1 && raw[5] == 8^raw[4] && (raw[4] == 1) == on {
-			b.armed = on
+		if state, ok := h.streaming(b); ok && state == on {
+			set(on, false)
 			return nil
 		}
 	}
+	set(b.armed, false)
 	return errors.New("lamp did not confirm streaming mode")
 }
 func (h *Hub) verified(b *bulb, l Look) error {
@@ -206,14 +298,7 @@ func (h *Hub) verified(b *bulb, l Look) error {
 		data["value"] = l.Brightness
 	case "color", "white":
 		cmd = "colorwc"
-		var c RGB
-		var k int
-		if l.Mode == "color" {
-			c = rgb(l.Color)
-		} else {
-			k = l.Kelvin
-		}
-		data = obj{"color": obj{"r": c[0], "g": c[1], "b": c[2]}, "colorTemInKelvin": k}
+		data = l.colorData()
 	}
 	for range 3 {
 		if err := h.send(b, cmd, data); err != nil {
@@ -274,6 +359,10 @@ func (h *Hub) control(b *bulb, cur Light, l Look) error {
 				return err
 			}
 		}
+		// Pause the previous effect until the caller records this one.
+		h.mu.Lock()
+		b.hold = true
+		h.mu.Unlock()
 		return h.send(b, "razer", obj{"pt": packet(l.frame(0), cur.Order)})
 	}
 	if l.native() {
@@ -307,37 +396,48 @@ func (h *Hub) list() []*bulb {
 	}
 	return all
 }
+func (b *bulb) stale(now time.Time) bool {
+	return b.Mode == "live" && now.Sub(b.updated) > 4*time.Second
+}
+
+// tick runs ten times a second. Frames never wait for the operation lock, so
+// polls, brightness changes and slow replies cannot freeze an animation.
 func (h *Hub) tick(b *bulb) {
-	if !b.op.TryLock() {
+	now := time.Now()
+	h.mu.Lock()
+	if h.closing {
+		h.mu.Unlock()
+		return
+	}
+	idle := func() bool { return b.armed && !b.hold && (!b.On || !b.Look.stream()) }
+	stale := b.stale(now)
+	fading := b.fade != nil
+	release := !h.demo && idle()
+	data := ""
+	if !h.demo && !stale && b.armed && !b.hold && b.Online && b.On && b.Look.stream() {
+		data = packet(b.colors(now), b.Order)
+	}
+	h.mu.Unlock()
+	if data != "" {
+		h.send(b, "razer", obj{"pt": data})
+	}
+	if fading {
+		h.advance(b, now)
+	}
+	if !stale && !release || !b.op.TryLock() {
 		return
 	}
 	defer b.op.Unlock()
 	h.mu.Lock()
-	s := b.Light
-	closed := h.closing
+	stale, release = b.stale(now), !h.demo && idle()
 	h.mu.Unlock()
-	if closed {
+	if (stale || release) && !h.demo && b.armed && h.setArmed(b, false) != nil {
 		return
 	}
-	if s.Mode == "live" && time.Since(b.updated) > 4*time.Second {
-		if !h.demo && b.armed {
-			if h.setArmed(b, false) != nil {
-				return
-			}
-		}
+	if stale {
 		h.mu.Lock()
-		b.Mode = "color"
-		if b.Kelvin != 0 {
-			b.Mode = "white"
-		}
-		b.Zones = nil
+		b.base()
 		h.mu.Unlock()
-		return
-	}
-	if !h.demo && s.Look.stream() && s.Online && s.On && b.armed {
-		h.send(b, "razer", obj{"pt": packet(s.frame(time.Since(b.started).Seconds()), s.Order)})
-	} else if !h.demo && b.armed && (!s.On || !s.Look.stream()) {
-		h.setArmed(b, false)
 	}
 }
 func (h *Hub) run(done <-chan struct{}) {

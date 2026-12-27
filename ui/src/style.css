@@ -1004,3 +1004,28 @@ fieldset legend {
 .layer-mask button[aria-pressed="true"] {
   background: #7553cc;
 }
+.fade {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+}
+.top .soft {
+  padding: 6px 11px;
+}
+.top .soft svg {
+  width: 15px;
+  height: 15px;
+}
+/* Clear the notch and home bar when installed on a phone. */
+main {
+  padding: env(safe-area-inset-top) env(safe-area-inset-right)
+    env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+aside {
+  padding-top: env(safe-area-inset-top);
+}
+.target .fade select {
+  max-width: none;
+  width: auto;
+}

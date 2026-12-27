@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"slices"
 	"strings"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
@@ -17,12 +18,13 @@ const clientHelp = `DLight client  ·  set DLIGHT_URL to the dashboard origin (d
 Use DLIGHT_PASSWORD for HTTP Basic. All command results are JSON.
 
   dlight lights | status | capabilities | scan
-  dlight on|off|stop TARGET [TARGET...]
-  dlight set TARGET --color '#ff8844' [--brightness 40]
-  dlight set TARGET --kelvin 2700 | --brightness 35 | --mode reading
+  dlight on|off|stop TARGET [TARGET...] [--fade SECONDS]
+  dlight undo
+  dlight set TARGET --color '#ff8844' [--brightness 40] [--fade 600]
+  dlight set TARGET --kelvin 2700 | --brightness 35 | --mode reading | --mode wake
   dlight scene list
   dlight scene create FILE
-  dlight scene play NAME --target TARGET [--brightness 50]
+  dlight scene play NAME --target TARGET [--brightness 50] [--fade 5]
   dlight tools [TOOL]
   dlight call TOOL [JSON | @FILE | -]
   dlight mcp
@@ -91,6 +93,7 @@ func clientArgs(args []string, stdin io.Reader) (string, []byte, error) {
 	flags := flag.NewFlagSet(name, flag.ContinueOnError)
 	flags.SetOutput(io.Discard)
 	brightness := flags.Int("brightness", 0, "brightness percent")
+	fade := flags.Float64("fade", 0, "transition seconds")
 	switch name {
 	case "call":
 		if len(rest) < 1 || len(rest) > 2 {
@@ -101,7 +104,7 @@ func clientArgs(args []string, stdin io.Reader) (string, []byte, error) {
 			raw, err := input(rest[1])
 			return name, raw, err
 		}
-	case "lights", "status", "capabilities", "scan":
+	case "lights", "status", "capabilities", "scan", "undo":
 		if len(rest) > 0 {
 			return bad()
 		}
@@ -109,10 +112,17 @@ func clientArgs(args []string, stdin io.Reader) (string, []byte, error) {
 			name = "get_state"
 		}
 	case "on", "off", "stop":
-		if len(rest) == 0 {
+		targets := rest
+		if i := slices.IndexFunc(rest, func(s string) bool { return strings.HasPrefix(s, "-") }); i >= 0 {
+			targets = rest[:i]
+			if err := flags.Parse(rest[i:]); err != nil {
+				return "", nil, err
+			}
+		}
+		if len(targets) == 0 || flags.NArg() > 0 || *brightness != 0 {
 			return bad()
 		}
-		value = targetLook{rest, Look{Mode: name}}
+		value = targetLook{targets, Look{Mode: name, Transition: *fade}}
 		name = "control"
 	case "set":
 		if len(rest) < 2 {
@@ -129,7 +139,7 @@ func clientArgs(args []string, stdin io.Reader) (string, []byte, error) {
 		}
 		count := 0
 		flags.Visit(func(f *flag.Flag) {
-			if f.Name != "brightness" {
+			if f.Name != "brightness" && f.Name != "fade" {
 				count++
 			}
 		})
@@ -144,7 +154,7 @@ func clientArgs(args []string, stdin io.Reader) (string, []byte, error) {
 			*mode = "brightness"
 		}
 		name = "control"
-		value = targetLook{[]string{rest[0]}, Look{Mode: *mode, Color: *color, Kelvin: *kelvin, Brightness: *brightness}}
+		value = targetLook{[]string{rest[0]}, Look{Mode: *mode, Color: *color, Kelvin: *kelvin, Brightness: *brightness, Transition: *fade}}
 	case "scene":
 		if len(rest) == 0 {
 			return bad()
@@ -190,7 +200,13 @@ func clientArgs(args []string, stdin io.Reader) (string, []byte, error) {
 				return bad()
 			}
 			name = "play_scene"
-			value = playScene{rest[1], []string{*target}, *brightness}
+			play := playScene{Scene: rest[1], Targets: []string{*target}, Brightness: *brightness}
+			flags.Visit(func(f *flag.Flag) {
+				if f.Name == "fade" {
+					play.Transition = fade
+				}
+			})
+			value = play
 		default:
 			return bad()
 		}

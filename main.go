@@ -50,6 +50,7 @@ func (h *Hub) routes(password string) http.Handler {
 
 func (h *Hub) routesForLogin(password, login string) http.Handler {
 	mux := http.NewServeMux()
+	mime.AddExtensionType(".webmanifest", "application/manifest+json")
 	files, _ := fs.Sub(assets, "ui/dist")
 	mux.Handle("GET /", http.FileServer(http.FS(files)))
 	status := func(w http.ResponseWriter, r *http.Request) {
@@ -90,6 +91,7 @@ func (h *Hub) routesForLogin(password, login string) http.Handler {
 			}
 		}
 	})
+	mux.HandleFunc("GET /api/live", h.serveLive)
 	mux.HandleFunc("POST /api/{op}", func(w http.ResponseWriter, r *http.Request) {
 		var err error
 		switch r.PathValue("op") {
@@ -100,8 +102,9 @@ func (h *Hub) routesForLogin(password, login string) http.Handler {
 			}
 		case "play":
 			var req struct {
-				ID  string   `json:"id"`
-				IDs []string `json:"ids"`
+				ID         string   `json:"id"`
+				IDs        []string `json:"ids"`
+				Transition *float64 `json:"transition"`
 			}
 			if err = decode(w, r, &req); err == nil {
 				h.mu.Lock()
@@ -110,6 +113,9 @@ func (h *Hub) routesForLogin(password, login string) http.Handler {
 				if s.Kind != "scene" {
 					err = errors.New("unknown scene")
 				} else {
+					if req.Transition != nil {
+						s.Transition = *req.Transition
+					}
 					err = h.apply(Command{req.IDs, s.Look})
 				}
 			}
@@ -129,6 +135,10 @@ func (h *Hub) routesForLogin(password, login string) http.Handler {
 			var i Item
 			if err = decode(w, r, &i); err == nil {
 				err = h.store(i, r.PathValue("op") == "remove", r.PathValue("op") == "create")
+			}
+		case "undo":
+			if err = decode(w, r, &struct{}{}); err == nil {
+				err = h.undo()
 			}
 		case "scan":
 			if err = decode(w, r, &struct{}{}); err == nil {
@@ -219,11 +229,13 @@ func main() {
 		if err != nil {
 			log.Fatal(err)
 		}
-		naturalScenes, err = cloud.lookup(naturalChoices())
-		if err != nil {
-			log.Fatal(err)
-		}
-		if *sceneAction != "" {
+		if *sceneAction == "" {
+			naturalScenes = cloud.startup()
+		} else {
+			naturalScenes, err = cloud.lookup(naturalChoices())
+			if err != nil {
+				log.Fatal(err)
+			}
 			if *sceneAction == "list" {
 				json.NewEncoder(os.Stdout).Encode(naturalScenes)
 				return

@@ -33,8 +33,12 @@ Discovery sends multicast to 239.255.255.250 on UDP 4001. DLight binds UDP 4002 
 - Adjust power, brightness, RGB or white temperature. Control one device, a room, a saved group or all lights. The group preview follows the first member.
 - Paint 12 positions on an H1630, then press **Apply**. The layout approximates four heights with three positions each. Reassign positions in device settings.
 - Choose a scene, capture your own settings or create an animation. Combine up to four layers of moving gradients, orbit, pulse, fire and looping keyframes. The server streams at a target of 10 frames per second.
-- Schedule actions by weekday and server time. A schedule stores its targets and settings when saved. It fires at the minute boundary while the server is running. Missed runs are skipped.
-- Use **Live sync** with a shared screen or microphone on the browser device. Only sampled colors are sent to the server. Stay on the sync page. The server stops a stale live stream after about four seconds. Use localhost or HTTPS for browser capture.
+- Schedule actions by weekday and server time. A schedule stores its targets and settings when saved. It fires at the minute boundary while the server is running. If a light is offline, DLight keeps trying for 30 minutes unless something else changes that light first. Weekly runs missed while the server is down are skipped.
+- Schedule around sunrise or sunset after saving a location in Settings, run something once with a countdown or date, or use the **Wake-up light** action to brighten slowly from dim and warm.
+- Fade any change over up to an hour. A new command replaces a running fade. Firmware scenes and Stop act at once.
+- Press **Undo** to put back the lights affected by the last change, up to 20 steps.
+- Install the dashboard on a phone or computer from Settings or the browser menu. This needs localhost or HTTPS.
+- Use **Live sync** with a shared screen or microphone on the browser device. Only sampled colors are sent to the server. Keep the sync page open. You can switch to another tab. The server releases the lights when the page closes, and a different command to those lights ends the sync. Use localhost or HTTPS for browser capture.
 - Connect Home Assistant via MQTT or bring your own integration through the [local API](docs/API.md).
 
 ### Natural scene trial
@@ -45,7 +49,7 @@ The six presets are included under **Scenes → Nature animations** and in `GET 
 
 Two optional methods for testing the manufacturer’s scenes are disabled by default.
 
-**Govee scene bridge.** Use `-only DEVICE_ID -scene-key-file PATH` with an H1630 and a private file containing one [Govee API key](https://developer.govee.com/reference/apply-you-govee-api-key). The controller queries the [dynamic scene API](https://developer.govee.com/reference/get-light-scene) on startup and shows recognized scenes under **Scenes → Natural**. Selecting one sends its IDs and the selected device ID and model to Govee. Other controls remain local. Keep the key outside Git and accessible only to the service account. The bridge does not need Govee Desktop. For one-shot use without opening any server ports, add `-scene-action list` to list supported modes or `-scene-action natural_wave` to play Wave. The bridge requires an account that supports the device. Its live behavior needs confirmation on your setup.
+**Govee scene bridge.** Use `-only DEVICE_ID -scene-key-file PATH` with an H1630 and a private file containing one [Govee API key](https://developer.govee.com/reference/apply-you-govee-api-key). The controller queries the [dynamic scene API](https://developer.govee.com/reference/get-light-scene) on startup and shows recognized scenes under **Scenes → Natural**. If Govee cannot be reached, local control still starts and the scenes retry when selected. Selecting one sends its IDs and the selected device ID and model to Govee. Other controls remain local. Keep the key outside Git and accessible only to the service account. The bridge does not need Govee Desktop. For one-shot use without opening any server ports, add `-scene-action list` to list supported modes or `-scene-action natural_wave` to play Wave. The bridge requires an account that supports the device. Its live behavior needs confirmation on your setup.
 
 **Experimental LAN test.** On the test H1630, these commands produced a steady red light instead of the expected Wave and Fire animations. For protocol testing only, download the model catalog once, then pass the local JSON file at startup.
 
@@ -64,13 +68,13 @@ The download sends the model number to Govee. Use a trusted, unmodified catalog.
 | Other Govee LAN models | Basic controls where supported, 2000–9000 K for white. Model compatibility varies. |
 | WLED | Optional manual IPv4 registration, power, brightness, first-segment solid RGB |
 
-The H1630 hardware experiments confirmed both temperature endpoints, Rainbow and a visible response to all 12 streaming slots. A slot can control multiple diodes. The other firmware scene codes are experimental. The lamp reports its underlying color during some effects. Previews are estimates and native scenes have no reliable readback. Use **Stop** to end an effect. A crash or abrupt shutdown may leave the last color visible. DLight stores names, layouts, scenes, groups and schedules. It does not automatically restore active animations after restart.
+The H1630 hardware experiments confirmed both temperature endpoints, Rainbow and a visible response to all 12 streaming slots. A slot can control multiple diodes. The other firmware scene codes are experimental. The lamp reports its underlying color during some effects. Previews are estimates and native scenes have no reliable readback. Use **Stop** to end an effect. A crash or abrupt shutdown may leave the last color visible. DLight stores names, layouts, scenes, groups and schedules. After a restart it resumes a running animation if the lamp is still on and shows the same underlying color. It does not resume live sync or finish an interrupted fade.
 
 ## Run on a home server
 
 DLight listens on loopback by default. For access from other computers, set `DLIGHT_PASSWORD` to a private value of at least 12 characters, then pass `-listen 0.0.0.0:8738`. The HTTP Basic username is `dlight`. Visit the server's LAN address on port 8738. Use HTTPS through a reverse proxy for credential protection and browser capture. Preserve the original Host and WebSocket upgrade headers. Plain HTTP does not encrypt traffic. Keep the server private and do not expose it directly to the Internet.
 
-Use `-db PATH` to choose a writable SQLite file. The default is `DLight/lights.db` under the OS user configuration directory, or `demo.db` in simulation. Back up the database while the server is stopped. The server uses the host time zone.
+Use `-db PATH` to choose a writable SQLite file. The default is `DLight/lights.db` under the OS user configuration directory, or `demo.db` in simulation. Back up the database while the server is stopped. Entries that the current version or options cannot use are skipped with a log message and kept in the file. Versions before this one refuse to start on such entries, including a saved location, timers and sun schedules, so keep a backup before upgrading if you may roll back. The server uses the host time zone.
 
 ### Private HTTPS with Tailscale Serve
 

@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"math"
 	_ "modernc.org/sqlite"
 	"net"
 	"os"
@@ -29,6 +30,7 @@ type Light struct {
 	On     bool     `json:"on"`
 	Error  string   `json:"error,omitempty"`
 	Frame  []string `json:"frame,omitempty"`
+	Fade   *Fading  `json:"fade,omitempty"`
 	Profile
 	Look
 }
@@ -37,9 +39,10 @@ type Item struct {
 	Kind string `json:"kind"`
 	Profile
 	Command
-	Time    string `json:"time,omitempty"`
-	Days    []int  `json:"days,omitempty"`
-	Enabled bool   `json:"enabled"`
+	Timing
+	Enabled   bool    `json:"enabled"`
+	Latitude  float64 `json:"latitude,omitempty"`
+	Longitude float64 `json:"longitude,omitempty"`
 }
 type bulb struct {
 	op sync.Mutex
@@ -47,7 +50,16 @@ type bulb struct {
 	addr                   *net.UDPAddr
 	inbox                  chan reply
 	last, started, updated time.Time
-	armed                  bool
+
+	// These change only while op and Hub.mu are both held, so either lock is
+	// enough to read them.
+	armed  bool    // the lamp confirmed streaming mode
+	hold   bool    // pause frames while the look is being replaced
+	lost   bool    // a poll went unanswered since the stream was last confirmed
+	fade   *fade   // transition in progress
+	dim    int     // brightness to restore after a fade to off
+	resume *active // look to pick up on the first reply after a restart
+	saved  string  // last persisted active record
 }
 type Hub struct {
 	sceneAPI *sceneBridge
@@ -62,6 +74,11 @@ type Hub struct {
 	only     string
 	closing  bool
 	mqtt     bool
+	skipped  map[string]bool   // unusable library rows, left in the database
+	active   map[string]active // persisted looks waiting for their lamp
+	seq      map[string]uint64 // commands that reached each light
+	retries  map[string]retry  // scheduled actions waiting for a light
+	history  []*change         // recent states for undo
 }
 type Snapshot struct {
 	Lights   []Light `json:"lights"`
@@ -69,6 +86,8 @@ type Snapshot struct {
 	Demo     bool    `json:"demo"`
 	MQTT     bool    `json:"mqtt"`
 	Timezone string  `json:"timezone"`
+	Undo     int     `json:"undo"`
+	Sun      *Sun    `json:"sun,omitempty"`
 }
 
 func openHub(path string, demo bool, only string) (*Hub, error) {
@@ -80,25 +99,33 @@ func openHub(path string, demo bool, only string) (*Hub, error) {
 	if _, err = db.Exec("CREATE TABLE IF NOT EXISTS library (id TEXT PRIMARY KEY, data TEXT NOT NULL)"); err != nil {
 		return nil, err
 	}
-	h := &Hub{db: db, devices: map[string]*bulb{}, items: map[string]Item{}, demo: demo, only: only, names: map[string]string{}}
-	rows, err := db.Query("SELECT data FROM library")
+	h := &Hub{db: db, devices: map[string]*bulb{}, items: map[string]Item{}, demo: demo, only: only, names: map[string]string{},
+		skipped: map[string]bool{}, active: map[string]active{}, seq: map[string]uint64{}, retries: map[string]retry{}}
+	if err = h.loadActive(); err != nil {
+		return nil, err
+	}
+	rows, err := db.Query("SELECT id, data FROM library")
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
 	for rows.Next() {
-		var data string
+		var id, data string
 		var i Item
-		if err = rows.Scan(&data); err != nil {
+		if err = rows.Scan(&id, &data); err != nil {
 			return nil, err
 		}
-		if err = json.Unmarshal([]byte(data), &i); err != nil {
-			return nil, err
-		}
-		if !i.valid() {
-			return nil, fmt.Errorf("invalid library entry %s", i.ID)
+		// One unusable row must not keep every light offline. It stays in the
+		// database, since a missing startup option can be the only reason.
+		if json.Unmarshal([]byte(data), &i) != nil || i.ID != id || !i.valid() {
+			log.Printf("skipped library entry %q: not usable with the current options", id)
+			h.skipped[id] = true
+			continue
 		}
 		h.items[i.ID] = i
+	}
+	if err = rows.Err(); err != nil {
+		return nil, err
 	}
 	if demo {
 		for j, name := range []string{"Office lamp", "Living room lamp"} {
@@ -110,9 +137,12 @@ func openHub(path string, demo bool, only string) (*Hub, error) {
 			b.On = true
 			b.Online = true
 			b.Look = Look{Mode: "color", Brightness: []int{78, 52}[j], Color: []string{"#ff9448", "#aa72ff"}[j]}
+			if a := b.resume; a != nil {
+				b.restore(*a, b.Look)
+			}
 		}
 	}
-	return h, rows.Err()
+	return h, nil
 }
 
 // Read only names and IDs from an optional Windows installation. Never copy its config.
@@ -153,25 +183,32 @@ func (h *Hub) add(id, model, name string, addr *net.UDPAddr) *bulb {
 		b.Room = p.Room
 		b.Order = p.Order
 	}
+	if a, ok := h.active[id]; ok {
+		b.resume = &a
+	}
 	h.devices[id] = b
 	return b
 }
 func (h *Hub) snapshot() Snapshot {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	tz, _ := time.Now().Zone()
-	s := Snapshot{Lights: []Light{}, Items: []Item{}, Demo: h.demo, MQTT: h.mqtt, Timezone: tz}
+	now := time.Now()
+	tz, _ := now.Zone()
+	s := Snapshot{Lights: []Light{}, Items: []Item{}, Demo: h.demo, MQTT: h.mqtt, Timezone: tz, Undo: len(h.history), Sun: h.sun(now)}
 	for _, b := range h.devices {
 		l := b.Light
-		if l.Mode == "animation" && l.On {
-			for _, c := range l.frame(time.Since(b.started).Seconds()) {
+		if l.On && (l.Mode == "animation" || b.fade != nil && b.fade.blend) {
+			for _, c := range b.colors(now) {
 				l.Frame = append(l.Frame, c.Hex())
 			}
+		}
+		if b.fade != nil {
+			l.Fade = b.fade.status(now)
 		}
 		s.Lights = append(s.Lights, l)
 	}
 	for _, i := range h.items {
-		if i.Kind != "device" {
+		if i.Kind != "device" && i.Kind != "location" {
 			s.Items = append(s.Items, i)
 		}
 	}
@@ -186,22 +223,18 @@ func (i Item) valid() bool {
 	if i.Kind == "device" {
 		return strings.HasPrefix(i.ID, "device-")
 	}
-	if strings.HasPrefix(i.ID, "device-") {
+	if strings.HasPrefix(i.ID, "device-") || (i.Kind == "location") != (i.ID == "location") {
 		return false
 	}
 	switch i.Kind {
+	case "location":
+		return math.Abs(i.Latitude) <= 90 && math.Abs(i.Longitude) <= 180
 	case "scene":
 		return i.Look.valid() == nil && i.Mode != "live"
 	case "group":
 		return len(i.IDs) > 0
 	case "schedule":
-		_, err := time.Parse("15:04", i.Time)
-		for _, d := range i.Days {
-			if d < 0 || d > 6 {
-				return false
-			}
-		}
-		return err == nil && len(i.Time) == 5 && len(i.IDs) > 0 && len(i.Days) > 0 && i.Look.valid() == nil && i.Mode != "live"
+		return i.Timing.valid() && len(i.IDs) > 0 && i.Look.valid() == nil && i.Mode != "live"
 	}
 	return false
 }
@@ -211,7 +244,7 @@ func (h *Hub) save(i Item, remove bool) error {
 func (h *Hub) store(i Item, remove, create bool) error {
 	h.mu.Lock()
 	defer h.mu.Unlock()
-	if _, exists := h.items[i.ID]; create && exists {
+	if _, exists := h.items[i.ID]; create && (exists || h.skipped[i.ID]) {
 		return errors.New("library ID already in use")
 	}
 	if remove {
@@ -222,16 +255,23 @@ func (h *Hub) store(i Item, remove, create bool) error {
 			return err
 		}
 		delete(h.items, i.ID)
+		delete(h.skipped, i.ID)
 		return nil
 	}
 	if !i.valid() {
 		return errors.New("check name, targets, color and schedule")
+	}
+	if i.Kind == "schedule" {
+		if err := h.prepare(&i, time.Now()); err != nil {
+			return err
+		}
 	}
 	body, _ := json.Marshal(i)
 	if _, err := h.db.Exec("INSERT OR REPLACE INTO library VALUES (?,?)", i.ID, string(body)); err != nil {
 		return err
 	}
 	h.items[i.ID] = i
+	delete(h.skipped, i.ID)
 	if i.Kind == "device" {
 		if b := h.devices[strings.TrimPrefix(i.ID, "device-")]; b != nil {
 			b.Name = i.Name
@@ -240,164 +280,4 @@ func (h *Hub) store(i Item, remove, create bool) error {
 		}
 	}
 	return nil
-}
-func scheduled(i Item, now time.Time) bool {
-	if i.Kind != "schedule" || !i.Enabled || i.Time != now.Format("15:04") {
-		return false
-	}
-	for _, d := range i.Days {
-		if d == int(now.Weekday()) {
-			return true
-		}
-	}
-	return false
-}
-func (h *Hub) clock(done <-chan struct{}) {
-	tick := time.NewTicker(time.Second)
-	defer tick.Stop()
-	prev := time.Now().Unix() / 60
-	for {
-		select {
-		case <-done:
-			return
-		case now := <-tick.C:
-			if now.Unix()/60 == prev {
-				continue
-			}
-			prev = now.Unix() / 60
-			for _, i := range h.snapshot().Items {
-				if scheduled(i, now) {
-					go func() {
-						if err := h.apply(i.Command); err != nil {
-							log.Printf("schedule %s: %v", i.Name, err)
-						}
-					}()
-				}
-			}
-		}
-	}
-}
-func (h *Hub) apply(c Command) error {
-	return h.applyWithPatch(c, nil)
-}
-func (h *Hub) applyWithPatch(c Command, patch map[int]string) error {
-	if patch == nil {
-		if err := c.Look.valid(); err != nil {
-			return err
-		}
-	} else if c.Brightness < 0 || c.Brightness > 100 {
-		return errors.New("invalid brightness")
-	}
-	if len(c.IDs) == 0 || len(c.IDs) > 128 {
-		return errors.New("select lights")
-	}
-	var wg sync.WaitGroup
-	errs := make(chan error, len(c.IDs))
-	seen := map[string]bool{}
-	for _, id := range c.IDs {
-		if seen[id] {
-			continue
-		}
-		seen[id] = true
-		h.mu.Lock()
-		b := h.devices[id]
-		h.mu.Unlock()
-		if b == nil {
-			errs <- errors.New("device not discovered")
-			continue
-		}
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			b.op.Lock()
-			defer b.op.Unlock()
-			h.mu.Lock()
-			current := b.Light
-			closed := h.closing
-			h.mu.Unlock()
-			if !current.Online || closed {
-				errs <- fmt.Errorf("%s unavailable", current.Name)
-				return
-			}
-			l := c.Look
-			if patch != nil {
-				l.Zones = current.zoneColors(time.Since(b.started).Seconds())
-				for slot, color := range patch {
-					l.Zones[slot-1] = color
-				}
-				if err := l.valid(); err != nil {
-					errs <- err
-					return
-				}
-			}
-			if !l.stream() {
-				l.Layers = nil
-				l.Zones = nil
-			}
-			if l.Mode == "color" {
-				l.Kelvin = 0
-			}
-			if current.Model != "H1630" && (l.stream() || l.native() || (l.Mode == "white" && (l.Kelvin < 2000 || l.Kelvin > 9000 || current.Model == "WLED"))) {
-				errs <- errors.New("unsupported mode for " + current.Model)
-				return
-			}
-			var err error
-			if !h.demo {
-				if current.Model == "WLED" {
-					err = h.wled(b, &l)
-				} else {
-					err = h.control(b, current, l)
-				}
-			}
-			h.mu.Lock()
-			defer h.mu.Unlock()
-			if err != nil {
-				b.Error = err.Error()
-				errs <- fmt.Errorf("%s: %w", b.Name, err)
-				return
-			}
-			b.Error = ""
-			switch l.Mode {
-			case "on":
-				b.On = true
-			case "stop", "off":
-				if l.Mode == "off" {
-					b.On = false
-				}
-				if b.Look.stream() || b.native() {
-					b.Mode = "color"
-					if b.Kelvin != 0 {
-						b.Mode = "white"
-					}
-					b.Zones = nil
-					b.Layers = nil
-				}
-			case "brightness":
-				b.On = true
-				b.Brightness = l.Brightness
-			default:
-				if l.Brightness == 0 {
-					l.Brightness = current.Brightness
-				}
-				if l.stream() || l.native() {
-					l.Color = current.Color
-					l.Kelvin = current.Kelvin
-				}
-				if l.Mode == "white" {
-					l.Color = "#ffffff"
-				}
-				b.Look = l
-				b.On = true
-				b.started = time.Now()
-			}
-			b.updated = time.Now()
-		}()
-	}
-	wg.Wait()
-	close(errs)
-	var all []error
-	for err := range errs {
-		all = append(all, err)
-	}
-	return errors.Join(all...)
 }

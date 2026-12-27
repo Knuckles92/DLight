@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"os"
 	"strings"
@@ -45,7 +46,23 @@ type sceneBridge struct {
 	device string
 	key    string
 	client *http.Client
-	values map[string]sceneValue
+	values map[string]sceneValue // empty until a lookup succeeds
+}
+
+// startup lists the scenes without letting an outage stop local control. If
+// Govee cannot be reached, every known scene stays selectable and play tries
+// the lookup again.
+func (s *sceneBridge) startup() []naturalScene {
+	scenes, err := s.lookup(naturalChoices())
+	if err == nil {
+		return scenes
+	}
+	log.Printf("scene bridge: %v. Local control continues, and scenes retry when selected.", err)
+	scenes = naturalChoices()
+	for i := range scenes {
+		scenes[i].Cloud = true
+	}
+	return scenes
 }
 
 func newSceneBridge(device, path string) (*sceneBridge, error) {
@@ -141,8 +158,16 @@ func (s *sceneBridge) lookup(scenes []naturalScene) ([]naturalScene, error) {
 	return available, nil
 }
 func (s *sceneBridge) play(light Light, mode string) error {
+	if light.Model != "H1630" || light.ID != s.device {
+		return errors.New("scene or lamp outside the bridge selection")
+	}
+	if len(s.values) == 0 {
+		if _, err := s.lookup(naturalChoices()); err != nil {
+			return err
+		}
+	}
 	v, ok := s.values[mode]
-	if !ok || light.Model != "H1630" || light.ID != s.device {
+	if !ok {
 		return errors.New("scene or lamp outside the bridge selection")
 	}
 	_, err := s.request("control", &v)

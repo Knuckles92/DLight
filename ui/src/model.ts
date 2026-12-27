@@ -16,6 +16,7 @@ export type Look = {
   brightness?: number;
   zones?: string[];
   layers?: Layer[];
+  transition?: number;
 };
 export type Light = Look & {
   id: string;
@@ -27,6 +28,7 @@ export type Light = Look & {
   error?: string;
   order?: number[];
   frame?: string[];
+  fade?: { mode: string; seconds: number; remaining: number };
 };
 export type Entry = Look & {
   id: string;
@@ -35,6 +37,10 @@ export type Entry = Look & {
   ids?: string[];
   time?: string;
   days?: number[];
+  event?: "sunrise" | "sunset";
+  offset?: number;
+  at?: number;
+  in?: number;
   enabled?: boolean;
 };
 export type State = {
@@ -43,6 +49,13 @@ export type State = {
   demo: boolean;
   timezone: string;
   mqtt: boolean;
+  undo?: number;
+  sun?: {
+    latitude: number;
+    longitude: number;
+    sunrise?: string;
+    sunset?: string;
+  };
 };
 export type Scene = { name: string; look: Look; art: number; id?: string };
 export const lookOf = ({
@@ -52,7 +65,16 @@ export const lookOf = ({
   brightness,
   zones,
   layers,
-}: Look): Look => ({ mode, color, kelvin, brightness, zones, layers });
+  transition,
+}: Look): Look => ({
+  mode,
+  color,
+  kelvin,
+  brightness,
+  zones,
+  layers,
+  transition,
+});
 export const layer = (
   mode = "flow",
   colors = ["#5530ff", "#d230ff", "#ff7553"],

@@ -9,7 +9,9 @@ New files are ignored by default. Review the file for private information, then 
 ## Project map
 
 - `main.go` embeds the UI, handles authentication, serves HTTP and WebSockets, and starts the server.
-- `controller.go` coordinates device state, the SQLite library and schedules. The hub mutex protects snapshots. Each lamp serializes its own network operations.
+- `controller.go` holds device state and the SQLite library. The hub mutex protects snapshots. Each lamp serializes its own network operations.
+- `command.go` applies commands to lights and records undo steps. `fade.go` runs transitions. `resume.go` restores effects after a restart.
+- `schedule.go` handles weekly, sun and one-off schedules, and retries for offline lights. `live.go` serves live sync.
 - `engine.go` blends layers, validates palettes and encodes lighting frames.
 - `govee.go` discovers devices, verifies changes and drives the stream clock.
 - `integrations.go` adapts WLED and MQTT.

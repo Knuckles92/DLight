@@ -9,7 +9,10 @@ import {
   type Scene,
   type Light,
   type Look,
+  type State,
 } from "./model";
+import { FadeSelect } from "./Fade";
+import { TimingFields, type Timing } from "./Timing";
 
 export function Cards({
   list,
@@ -156,6 +159,7 @@ export function EntryForm({
   presets,
   look,
   prev,
+  sun,
   save,
 }: {
   kind: string;
@@ -164,19 +168,37 @@ export function EntryForm({
   presets: Scene[];
   look: Look;
   prev?: Entry;
+  sun?: State["sun"];
   save: (e: Entry) => void;
 }) {
   const [name, set] = useState(prev?.name || ""),
     [ids, choose] = useState(prev?.ids || targets),
-    [time, at] = useState(prev?.time || "18:00"),
-    [days, repeat] = useState(prev?.days || [1, 2, 3, 4, 5, 6, 0]),
+    [timing, setTiming] = useState<Timing | undefined>(
+      prev?.at
+        ? { at: prev.at }
+        : prev
+          ? {
+              time: prev.time,
+              event: prev.event,
+              offset: prev.offset,
+              days: prev.days,
+            }
+          : { time: "18:00", days: [1, 2, 3, 4, 5, 6, 0] },
+    ),
+    [fade, setFade] = useState(prev?.transition || 0),
     [action, use] = useState(-1);
   const options: Scene[] = [
     { name: "Turn on", look: { mode: "on" }, art: 0 },
     { name: "Turn off", look: { mode: "off" }, art: 0 },
+    {
+      name: "Wake-up light",
+      look: { mode: "wake", brightness: 100, kelvin: 4000 },
+      art: 0,
+    },
     ...presets,
   ];
   const current = action < 0 ? look : options[action].look;
+  const waking = current.mode === "wake";
   return (
     <form
       className="stack"
@@ -189,7 +211,11 @@ export function EntryForm({
           ...(kind !== "scene" ? { ids } : {}),
           ...(kind !== "group" ? lookOf(current) : {}),
           ...(kind === "schedule"
-            ? { time, days, enabled: prev ? !!prev.enabled : true }
+            ? {
+                ...timing,
+                transition: fade || undefined,
+                enabled: prev ? !!prev.enabled : true,
+              }
             : {}),
         } as Entry);
       }}
@@ -215,9 +241,21 @@ export function EntryForm({
         <>
           <label>
             Action
-            <select value={action} onChange={(e) => use(+e.target.value)}>
+            <select
+              value={action}
+              onChange={(e) => {
+                const n = +e.target.value;
+                use(n);
+                setFade(
+                  options[n]?.look.mode === "wake"
+                    ? 1800
+                    : options[n]?.look.transition || 0,
+                );
+              }}
+            >
               <option value={-1}>
-                {prev ? "Saved" : "Current"} setting · {look.mode}
+                {prev ? "Saved" : "Current"} setting ·{" "}
+                {look.mode === "wake" ? "wake-up light" : look.mode}
               </option>
               {options.map((o, i) => (
                 <option value={i} key={i}>
@@ -226,36 +264,18 @@ export function EntryForm({
               ))}
             </select>
           </label>
-          <label>
-            Server time
-            <input
-              required
-              type="time"
-              value={time}
-              onChange={(e) => at(e.target.value)}
-            />
-          </label>
-          <div className="line justify-between">
-            {["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"].map((n, i) => {
-              const d = (i + 1) % 7;
-              return (
-                <button
-                  key={d}
-                  type="button"
-                  className={days.includes(d) ? "primary day" : "soft day"}
-                  onClick={() =>
-                    repeat(
-                      days.includes(d)
-                        ? days.filter((j) => j !== d)
-                        : [...days, d],
-                    )
-                  }
-                >
-                  {n}
-                </button>
-              );
-            })}
-          </div>
+          <FadeSelect
+            label={waking ? "Brighten over" : "Fade"}
+            value={fade}
+            change={setFade}
+          />
+          {waking && (
+            <p>
+              Starts dim and warm at the scheduled time and reaches full
+              brightness {fade ? "when the fade ends" : "after 30 minutes"}.
+            </p>
+          )}
+          <TimingFields prev={prev} sun={sun} change={setTiming} />
         </>
       )}
       {kind !== "scene" && (
@@ -286,7 +306,9 @@ export function EntryForm({
         </p>
       )}
       <button
-        disabled={kind !== "scene" && (!ids.length || !days.length)}
+        disabled={
+          (kind !== "scene" && !ids.length) || (kind === "schedule" && !timing)
+        }
         className="primary"
       >
         <Check /> Save {kind}

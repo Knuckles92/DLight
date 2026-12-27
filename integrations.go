@@ -32,6 +32,9 @@ func (h *Hub) wled(b *bulb, l *Look) error {
 	var err error
 	if l != nil {
 		body := obj{"on": l.Mode != "off", "v": true}
+		if l.Transition > 0 {
+			body["tt"] = int(l.Transition * 10) // tenths of a second, this call only
+		}
 		if l.Brightness > 0 {
 			body["bri"] = (l.Brightness*255 + 50) / 100
 		}
@@ -77,6 +80,7 @@ func (h *Hub) mqttCommand(_ mqtt.Client, m mqtt.Message) {
 		State      string
 		Brightness int
 		Color      *struct{ R, G, B byte }
+		Transition float64
 	}
 	if json.Unmarshal(m.Payload(), &p) != nil {
 		return
@@ -94,6 +98,7 @@ func (h *Hub) mqttCommand(_ mqtt.Client, m mqtt.Message) {
 	default:
 		return
 	}
+	l.Transition = min(p.Transition, maxTransition)
 	for _, s := range h.snapshot().Lights {
 		if m.Topic() == "dlight/"+mqttID(s.ID)+"/set" {
 			go h.apply(Command{[]string{s.ID}, l})

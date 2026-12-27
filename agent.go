@@ -159,6 +159,11 @@ type playScene struct {
 	Scene      string   `json:"scene" jsonschema:"Saved ID, scene name or built-in name"`
 	Targets    []string `json:"targets"`
 	Brightness int      `json:"brightness,omitempty"`
+	Transition *float64 `json:"transition,omitempty" jsonschema:"Fade in seconds, 0-3600. Overrides the scene."`
+}
+type location struct {
+	Latitude  float64 `json:"latitude" jsonschema:"Degrees, north positive"`
+	Longitude float64 `json:"longitude" jsonschema:"Degrees, east positive"`
 }
 type capture struct {
 	libraryName
@@ -168,13 +173,13 @@ type painting struct {
 	Targets    []string          `json:"targets"`
 	Slots      map[string]string `json:"slots" jsonschema:"Map slot numbers 1-12 to #rrggbb"`
 	Brightness int               `json:"brightness,omitempty"`
+	Transition float64           `json:"transition,omitempty" jsonschema:"Fade in seconds, 0-3600"`
 }
 type schedule struct {
 	libraryName
 	targetLook
-	Days    []int  `json:"days" jsonschema:"0 Sunday through 6 Saturday"`
-	Time    string `json:"time" jsonschema:"HH:MM in controller timezone"`
-	Enabled bool   `json:"enabled"`
+	Timing
+	Enabled bool `json:"enabled"`
 }
 type group struct {
 	libraryName
@@ -270,7 +275,7 @@ func (a *agent) register() {
 		return obj{"saved": saved, "presets": p}, err
 	})
 	tool(a, "preview", "Render 12 RGB slots per sample time without touching lights. Accepts color, animation, zones or live.", true, func(ctx context.Context, p preview) (any, error) { return a.send(ctx, "preview", p) })
-	tool(a, "control", "Apply one look. Use #rrggbb, brightness 1-100, white kelvin, 12 zones, 1-4 animation layers or a firmware mode. Live needs repeated frames. Stop releases effects.", false, func(ctx context.Context, c targetLook) (any, error) {
+	tool(a, "control", "Apply one look. Use #rrggbb, brightness 1-100, white kelvin, 12 zones, 1-4 animation layers or a firmware mode. Transition fades over that many seconds and returns at once. A new command replaces a running fade. Live needs repeated frames. Stop releases effects.", false, func(ctx context.Context, c targetLook) (any, error) {
 		s, err := a.snapshot(ctx)
 		if err != nil {
 			return nil, err
@@ -313,7 +318,7 @@ func (a *agent) register() {
 			}
 			slots[n] = c
 		}
-		return a.send(ctx, "paint", Paint{ids, slots, p.Brightness})
+		return a.send(ctx, "paint", Paint{ids, slots, p.Brightness, p.Transition})
 	})
 	tool(a, "save_scene", "Create a named scene without playing. Use replace only for intended edits. Live is transient.", false, func(ctx context.Context, c saveScene) (any, error) {
 		return a.save(ctx, c.libraryName, Item{Kind: "scene", Command: Command{Look: c.Look}})
@@ -333,6 +338,10 @@ func (a *agent) register() {
 		return a.save(ctx, c.libraryName, Item{Kind: "scene", Command: Command{Look: v}})
 	})
 	tool(a, "play_scene", "Play a saved or built-in scene. Optional brightness overrides the stored level.", false, a.play)
+	tool(a, "undo", "Put back the lights affected by the most recent change. Repeat to go further back.", false, func(ctx context.Context, _ empty) (any, error) { return a.send(ctx, "undo", empty{}) })
+	tool(a, "set_location", "Save the controller's location for sunrise and sunset schedules.", false, func(ctx context.Context, l location) (any, error) {
+		return a.send(ctx, "save", Item{ID: "location", Kind: "location", Profile: Profile{Name: "Location"}, Latitude: l.Latitude, Longitude: l.Longitude})
+	})
 	tool(a, "save_group", "Save a named group of resolved devices.", false, func(ctx context.Context, g group) (any, error) {
 		s, err := a.snapshot(ctx)
 		if err != nil {
@@ -344,7 +353,7 @@ func (a *agent) register() {
 		}
 		return a.save(ctx, g.libraryName, Item{Kind: "group", Command: Command{IDs: ids}})
 	})
-	tool(a, "save_schedule", "Save a weekly schedule with a copy of the supplied look.", false, func(ctx context.Context, c schedule) (any, error) {
+	tool(a, "save_schedule", "Save a schedule with a copy of the supplied look. Repeat weekly with days plus time or event (sunrise, sunset), or run once with at or in. Mode wake is a slow fade to bright white.", false, func(ctx context.Context, c schedule) (any, error) {
 		s, err := a.snapshot(ctx)
 		if err != nil {
 			return nil, err
@@ -353,7 +362,7 @@ func (a *agent) register() {
 		if err != nil {
 			return nil, err
 		}
-		return a.save(ctx, c.libraryName, Item{Kind: "schedule", Command: Command{ids, c.Look}, Time: c.Time, Days: c.Days, Enabled: c.Enabled})
+		return a.save(ctx, c.libraryName, Item{Kind: "schedule", Command: Command{ids, c.Look}, Timing: c.Timing, Enabled: c.Enabled})
 	})
 	tool(a, "edit_device", "Update a single device's name, room or calibration. Omitted settings are preserved.", false, func(ctx context.Context, p profile) (any, error) {
 		l, err := a.single(ctx, p.Target)
@@ -413,9 +422,12 @@ func (a *agent) play(ctx context.Context, p playScene) (any, error) {
 		}
 		if p.Scene == i.ID {
 			if p.Brightness == 0 {
-				return a.send(ctx, "play", obj{"id": i.ID, "ids": ids})
+				return a.send(ctx, "play", obj{"id": i.ID, "ids": ids, "transition": p.Transition})
 			}
 			i.Brightness = p.Brightness
+			if p.Transition != nil {
+				i.Transition = *p.Transition
+			}
 			return a.send(ctx, "control", Command{ids, i.Look})
 		}
 		if strings.EqualFold(i.Name, p.Scene) {
@@ -437,6 +449,9 @@ func (a *agent) play(ctx context.Context, p playScene) (any, error) {
 	l := matches[0]
 	if p.Brightness != 0 {
 		l.Brightness = p.Brightness
+	}
+	if p.Transition != nil {
+		l.Transition = *p.Transition
 	}
 	return a.send(ctx, "control", Command{ids, l})
 }

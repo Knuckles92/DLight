@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { FadeSelect } from "./Fade";
 import { Sequence, FramePreview, sequenceLayer, Mask } from "./Sequence";
 import {
   Check,
@@ -190,6 +191,8 @@ export function Controls({
   save,
   select,
   advanced,
+  fade,
+  setFade,
 }: {
   light: Light;
   change: (l: Look) => void;
@@ -197,6 +200,8 @@ export function Controls({
   save: () => void;
   select: (l: Look | null) => void;
   advanced: boolean;
+  fade: number;
+  setFade: (n: number) => void;
 }) {
   const [tab, setTab] = useState(
     light.mode === "white"
@@ -336,6 +341,7 @@ export function Controls({
           </div>
         </>
       )}
+      <FadeSelect label="Fade changes over" value={fade} change={setFade} />
     </div>
   );
 }

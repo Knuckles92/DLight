@@ -127,6 +127,7 @@ type Paint struct {
 	IDs        []string       `json:"ids"`
 	Slots      map[int]string `json:"slots"`
 	Brightness int            `json:"brightness,omitempty"`
+	Transition float64        `json:"transition,omitempty"`
 }
 
 func (h *Hub) paint(p Paint) error {
@@ -138,8 +139,8 @@ func (h *Hub) paint(p Paint) error {
 			return errors.New("use slots 1-12 with #rrggbb colors")
 		}
 	}
-	// applyWithPatch takes the current frame under each device's operation lock.
-	return h.applyWithPatch(Command{p.IDs, Look{Mode: "zones", Brightness: p.Brightness}}, p.Slots)
+	// The command takes the current frame under each device's operation lock.
+	return h.dispatch(request{Command: Command{p.IDs, Look{Mode: "zones", Brightness: p.Brightness, Transition: p.Transition}}, patch: p.Slots})
 }
 
 func (h *Hub) batch(commands []Command) error {
@@ -183,7 +184,7 @@ func (h *Hub) studioRoutes(mux *http.ServeMux) {
 			modes := []string{"on", "off", "brightness", "color", "stop"}
 			d := obj{"id": l.ID, "model": l.Model, "name": l.Name, "brightness": []int{1, 100}}
 			if l.Model != "WLED" {
-				modes = append(modes, "white")
+				modes = append(modes, "white", "wake")
 				d["kelvin"] = []int{2000, 9000}
 			}
 			if l.Model == "H1630" {
@@ -200,7 +201,7 @@ func (h *Hub) studioRoutes(mux *http.ServeMux) {
 		}
 		w.Header().Set("Content-Type", "application/json")
 		json.NewEncoder(w).Encode(obj{"devices": devices, "layerModes": []string{"gradient", "flow", "orbit", "pulse", "fire", "timeline", "sequence"},
-			"maxLayers": 4, "targetFPS": 10, "maxFrames": 128, "maxRequestBytes": 65536, "easing": []string{"linear", "smooth", "hold"}, "maxFrameSeconds": 86400, "minFrameSeconds": 0.1})
+			"maxLayers": 4, "targetFPS": 10, "maxFrames": 128, "maxRequestBytes": 65536, "easing": []string{"linear", "smooth", "hold"}, "maxFrameSeconds": 86400, "minFrameSeconds": 0.1, "maxTransitionSeconds": maxTransition})
 	})
 	mux.HandleFunc("POST /api/preview", func(w http.ResponseWriter, r *http.Request) {
 		var req preview

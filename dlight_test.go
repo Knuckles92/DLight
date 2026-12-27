@@ -92,7 +92,7 @@ func TestRoutesAndPersistence(t *testing.T) {
 		t.Fatal("profile")
 	}
 	when := time.Date(2026, 1, 5, 8, 15, 10, 0, time.UTC)
-	if !scheduled(h.items["b"], when) || scheduled(h.items["b"], when.Add(24*time.Hour)) {
+	if !scheduled(h.items["b"], when, nil) || scheduled(h.items["b"], when.Add(24*time.Hour), nil) {
 		t.Fatal("weekly trigger")
 	}
 	call("remove", `{"id":"b"}`, 200)

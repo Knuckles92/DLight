@@ -36,10 +36,12 @@ dlight status
 dlight lights
 dlight capabilities
 dlight set Office --color '#ff8844' --brightness 40
-dlight set 'Living room' --kelvin 2800
+dlight set 'Living room' --kelvin 2800 --fade 600
 dlight scene list
 dlight scene play 'Natural · Wave' --target Office
 dlight call paint_zones '{"targets":["Office"],"slots":{"1":"#11cc77","12":"#7711ff"}}'
+dlight off Office --fade 30
+dlight undo
 dlight stop Office
 ```
 
@@ -65,7 +67,7 @@ For a request like “Save a slow blue tide with warm light at the top, then pla
 }
 ```
 
-To preview, omit `name` and `id`, add `"times":[0,6,12,18]` and call `preview`. Saving alone leaves the lamps unchanged. To play, call `play_scene` with `{"scene":"tide","targets":["Office"]}` or run `dlight scene play tide --target Office`. Use the saved ID if names collide. The controller keeps streaming after the agent exits. Active effects stop at controller restart. Saved scenes persist in a file-backed database.
+To preview, omit `name` and `id`, add `"times":[0,6,12,18]` and call `preview`. Saving alone leaves the lamps unchanged. To play, call `play_scene` with `{"scene":"tide","targets":["Office"]}` or run `dlight scene play tide --target Office`. Use the saved ID if names collide. The controller keeps streaming after the agent exits. Active effects resume after a controller restart if the lamp was not changed meanwhile. Saved scenes persist in a file-backed database.
 
 ## Tool reference
 
@@ -76,14 +78,16 @@ To preview, omit `name` and `id`, add `"times":[0,6,12,18]` and call `preview`. 
 | `list_scenes` | Empty object. Returns both saved entries and built-in presets with settings. |
 | `preview` | Look plus sample times. Returns raw zone colors without writes. |
 | `scan` | Empty object. Request asynchronous LAN discovery. |
-| `control` | Targets plus one look, including on, off, stop, brightness, color, white, firmware modes, zones, animation or live. |
+| `control` | Targets plus one look, including on, off, stop, brightness, color, white, wake, firmware modes, zones, animation or live. |
 | `paint_zones` | Targets and a slots object. Freeze the current frame and change selected slots. |
 | `batch` | Commands array of control inputs with disjoint targets. |
 | `save_scene` | ID, name and a look. Use `replace:true` for an intentional update. |
 | `capture_scene` | ID, name and one target. Saves off, current look or a static copy of a live frame. |
-| `play_scene` | Scene ID or name, targets and optional brightness override. |
+| `play_scene` | Scene ID or name, targets and optional brightness and transition overrides. |
 | `save_group` | ID, name and targets. Stores the resolved membership. |
-| `save_schedule` | ID, name, targets, time, days, enabled and a look. Stores a copy. Sunday is 0. |
+| `save_schedule` | ID, name, targets, enabled and a look, plus days with time or event, or one of at and in. Stores a copy. Sunday is 0. |
+| `set_location` | Latitude and longitude for sunrise and sunset schedules. |
+| `undo` | Empty object. Restore the lights affected by the last change. Repeat to go further back. |
 | `edit_device` | One target and any of name, room, order. Preserve calibration unless remapping is requested. |
 | `remove_item` | Exact ID. Permanently removes the library entry. |
 

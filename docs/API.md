@@ -10,13 +10,15 @@ Use the same origin as the dashboard. JSON requests must have `Content-Type: app
 | GET /api/state | Snapshot with lights, items, demo, mqtt and timezone |
 | GET /api/capabilities | Supported modes and ranges by device, layer limits, timing and frame rate |
 | GET /api/presets | Dashboard presets with names and editable look objects, including the six local Nature animations |
+| GET /api/live | WebSocket for live frames. See Live frames. |
 | GET /api/ws | WebSocket sending a snapshot on connect and when state changes |
 | POST /api/scan | Request LAN discovery with `{}`. New devices arrive asynchronously. |
 | POST /api/control | Apply one setting to a list of discovered device IDs |
 | POST /api/batch | Apply independent commands to disjoint device lists concurrently |
 | POST /api/paint | Patch selected slots on a snapshot of each lamp and enter static zones mode |
 | POST /api/preview | Render frames from a look at sample times without controlling devices |
-| POST /api/play | Apply a saved scene by its id and a list of light ids |
+| POST /api/play | Apply a saved scene by its id and a list of light ids, with an optional `transition` |
+| POST /api/undo | Restore the lights affected by the last change with `{}`. `undo` in the snapshot counts the available steps. |
 | POST /api/save | Insert or replace a device profile, scene, group or weekly schedule |
 | POST /api/create | Insert only. Reject any existing library ID, including a different kind of item |
 | POST /api/remove | Remove a scene, group or schedule using `{"id":"evening"}` |
@@ -44,6 +46,7 @@ Supply `ids` and one `mode` in the JSON object. For color, white, scene or anima
 | white | kelvin as an integer |
 | rainbow, night_light, white_light, work, reading | H1630 firmware scenes |
 | natural_wave, natural_fire, natural_cherry_blossoms, natural_forest, natural_waterfall, natural_rainforest | Optional H1630 scene commands. Check `GET /api/natural` first. |
+| wake | Slow fade to white. Optional kelvin (4000), brightness (100) and transition (1800). A light that is off starts dim and warm. Not available on WLED. |
 | zones, live | zones as an array of exactly 12 hex colors. Send live updates continuously for capture. |
 | animation | layers as an array in bottom-to-top order |
 
@@ -59,6 +62,10 @@ Use one to four layers. Each layer has opacity from 0 to 100 and an optional `ma
   ]
 }
 ```
+
+### Fades
+
+Add `transition` in seconds, from 0 to 3600, to any command, scene, schedule or paint request. The request returns when the fade starts. Follow it in the snapshot, where the light has a `fade` object with mode, seconds and remaining. A new command replaces the fade from its current color. Fading to off restores the previous brightness the next time the light is switched on. Firmware scenes, live and stop ignore the transition. WLED runs the fade itself.
 
 ### Sequences and preview
 
@@ -95,6 +102,10 @@ Send the following to `POST /api/batch`. Every ID can appear once, with at most 
 ]}
 ```
 
+### Live frames
+
+Connect to `/api/live` and send `{"ids":["demo-1"],"zones":[…12 colors…]}` as text messages, about ten per second. The first message takes over the lights and later ones must use the same ids. Closing the connection releases them. The server closes it with a reason if the frame is invalid or another command changes a light. `POST /api/control` with mode live still works for occasional frames.
+
 ## Library
 
 Choose unique IDs and names for your entries. Each line is an independent request to `/api/save`. Device IDs in groups and schedules are materialized when saved. Weekday zero is Sunday. The order array maps physical positions to one-based editor slots.
@@ -106,11 +117,29 @@ Choose unique IDs and names for your entries. Each line is an independent reques
 {"kind":"schedule","id":"bedtime","name":"Bedtime","ids":["demo-1"],"enabled":true,"days":[1,2,3,4,5],"time":"22:30","mode":"off"}
 ```
 
+A schedule uses one of these forms. Weekly forms need `days`.
+
+| Fields | Runs |
+| --- | --- |
+| time, days | At HH:MM in the server's time zone |
+| event, offset, days | At `sunrise` or `sunset` plus offset minutes, from -180 to 180. Save a location first. |
+| at | Once, at a Unix time in seconds. The entry is then removed. |
+| in | Once, 1–1440 minutes from now. Stored as `at`. |
+
+```json
+{"kind":"location","id":"location","name":"Location","latitude":40.71,"longitude":-74.01}
+{"kind":"schedule","id":"dusk","name":"Dusk","ids":["demo-1"],"enabled":true,"days":[0,1,2,3,4,5,6],"event":"sunset","offset":-20,"mode":"white","kelvin":2700,"transition":600}
+{"kind":"schedule","id":"wake","name":"Wake up","ids":["demo-1"],"enabled":true,"days":[1,2,3,4,5],"time":"06:30","mode":"wake","transition":1800}
+{"kind":"schedule","id":"nap","name":"Nap","ids":["demo-1"],"enabled":true,"in":45,"mode":"off"}
+```
+
+The location is not listed in `items`. The snapshot has it under `sun` with today's times. If a light is offline or fails to confirm, its action is retried for 30 minutes unless another command reaches that light.
+
 To run a saved scene send `{"id":"evening","ids":["demo-1"]}` to `/api/play`. To target a group, pass its members' IDs.
 
 ## Integrations
 
 - Start with `-wled 192.168.1.80,192.168.1.81` to register WLED endpoints on private IPv4 addresses. The controller reads and writes /json/state over HTTP. Use stable DHCP leases.
 - Set `DLIGHT_MQTT` to a broker URL such as `tcp://127.0.0.1:1883` and optionally set `DLIGHT_MQTT_USER` and `DLIGHT_MQTT_PASSWORD`. Use an authenticated broker on a trusted network. Set these variables on the DLight process, or pass them into the container.
-- The bridge advertises RGB lights through Home Assistant discovery on `homeassistant/light/<node>/config`. It publishes `dlight/availability` and `dlight/<node>/state`. Publish non-retained JSON such as `{"state":"ON","brightness":60,"color":{"r":255,"g":128,"b":16}}` to `dlight/<node>/set`. Use one DLight instance per broker with the default client ID. The bridge reports the base RGB color during streaming.
+- The bridge advertises RGB lights through Home Assistant discovery on `homeassistant/light/<node>/config`. It publishes `dlight/availability` and `dlight/<node>/state`. Publish non-retained JSON such as `{"state":"ON","brightness":60,"color":{"r":255,"g":128,"b":16}}` to `dlight/<node>/set`. An optional `transition` in seconds fades the change. Use one DLight instance per broker with the default client ID. The bridge reports the base RGB color during streaming.
 - The simulator never connects to a broker or WLED devices.

@@ -21,12 +21,13 @@ type Layer struct {
 	Repeat  int        `json:"repeat,omitempty" jsonschema:"Sequence plays, 0 loops forever, positive holds last frame at end"`
 }
 type Look struct {
-	Mode       string   `json:"mode" jsonschema:"on, off, stop, brightness, color, white, zones, live, animation or a supported firmware mode"`
+	Mode       string   `json:"mode" jsonschema:"on, off, stop, brightness, color, white, wake, zones, live, animation or a supported firmware mode"`
 	Brightness int      `json:"brightness,omitempty"`
 	Color      string   `json:"color,omitempty"`
 	Kelvin     int      `json:"kelvin,omitempty"`
 	Zones      []string `json:"zones,omitempty"`
 	Layers     []Layer  `json:"layers,omitempty"`
+	Transition float64  `json:"transition,omitempty" jsonschema:"Seconds to fade from the current look, 0-3600"`
 }
 type Command struct {
 	IDs []string `json:"ids"`
@@ -49,13 +50,15 @@ func rgb(s string) RGB {
 }
 func (c RGB) Hex() string { return fmt.Sprintf("#%02x%02x%02x", c[0], c[1], c[2]) }
 func (l Look) valid() error {
-	ok := l.Brightness >= 0 && l.Brightness <= 100
+	ok := l.Brightness >= 0 && l.Brightness <= 100 && validTransition(l.Transition)
 	switch l.Mode {
 	case "on", "off", "stop", "rainbow", "night_light", "white_light", "work", "reading":
 	case "brightness":
 		ok = ok && l.Brightness > 0
 	case "color":
 		ok = ok && validHex(l.Color)
+	case "wake":
+		ok = ok && (l.Kelvin == 0 || l.Kelvin >= 1000 && l.Kelvin <= 10000)
 	case "white":
 		ok = ok && l.Kelvin >= 1000 && l.Kelvin <= 10000
 	case "zones", "live":

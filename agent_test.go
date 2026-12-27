@@ -37,6 +37,16 @@ func TestCommands(t *testing.T) {
 	call(false, "call", "save_scene", `{"id":"s","name":"Off","mode":"off","random":true}`)
 	call(true, "call", "save_group", `{"id":"duo","name":"Pair","targets":["Office","demo-2"]}`)
 	call(true, "call", "capture_scene", `{"id":"blue","name":"Blue","target":"Office lamp"}`)
+	call(true, "off", "Pair", "--fade", "5")
+	if f := h.devices["demo-1"].fade; f == nil || f.seconds != 5 {
+		t.Fatal("no fade")
+	}
+	call(false, "off", "--fade", "5")
+	call(false, "off", "Pair", "--fade", "4000")
+	call(true, "undo")
+	if h.devices["demo-1"].fade != nil || !h.devices["demo-1"].On {
+		t.Fatal("undo")
+	}
 	call(true, "off", "Pair")
 	call(true, "scene", "play", "Blue", "--target", "Living room")
 	l := h.devices
@@ -52,6 +62,11 @@ func TestCommands(t *testing.T) {
 	call(true, "call", "edit_device", `{"target":"Office","room":"Studio"}`)
 	call(true, "call", "save_schedule", `{"targets":["Studio"],"name":"Sleep","id":"sleep","days":[1],"enabled":true,"time":"22:00","mode":"off"}`)
 	call(true, "call", "remove_item", `{"id":"sleep"}`)
+	const dusk = `{"targets":["Studio"],"name":"Dusk","id":"dusk","days":[1],"enabled":true,"event":"sunset","mode":"wake"}`
+	call(false, "call", "save_schedule", dusk)
+	call(true, "call", "set_location", `{"latitude":40.7,"longitude":-74}`)
+	call(true, "call", "save_schedule", dusk)
+	call(true, "call", "save_schedule", `{"targets":["Studio"],"name":"Nap","id":"nap","enabled":true,"in":20,"mode":"off"}`)
 	call(false, "call", "remove_item", `{"id":"device-demo-1"}`)
 	t.Setenv("DLIGHT_PASSWORD", "bad")
 	call(false, "status")
@@ -78,7 +93,7 @@ func TestMCP(t *testing.T) {
 	}
 	defer cs.Close()
 	list, err := cs.ListTools(ctx, nil)
-	if err != nil || len(list.Tools) != 15 {
+	if err != nil || len(list.Tools) != 17 {
 		t.Fatal(list, err)
 	}
 	call := func(name, body string, ok bool) {

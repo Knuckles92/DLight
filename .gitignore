@@ -37,6 +37,14 @@
 !/agent.go
 !/cli.go
 !/agent_test.go
+!/command.go
+!/fade.go
+!/resume.go
+!/schedule.go
+!/live.go
+!/lamp_test.go
+!/reliability_test.go
+!/feature_test.go
 !/docs/Agents.md
 
 # Web client
@@ -48,6 +56,10 @@
 !/ui/index.html
 !/ui/public/
 !/ui/public/logo.svg
+!/ui/public/manifest.webmanifest
+!/ui/public/icon-180.png
+!/ui/public/icon-192.png
+!/ui/public/icon-512.png
 !/ui/src/
 !/ui/src/Art.tsx
 !/ui/src/Editor.tsx
@@ -58,6 +70,10 @@
 !/ui/src/style.css
 !/ui/src/Sequence.tsx
 !/ui/src/presets.json
+!/ui/src/clock.ts
+!/ui/src/Fade.tsx
+!/ui/src/Timing.tsx
+!/ui/src/Server.tsx
 
 # Documentation and simulator-only screenshots
 !/docs/

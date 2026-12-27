@@ -22,11 +22,15 @@ import {
   PenLine,
   Wifi,
   LayoutGrid,
+  Undo2,
 } from "lucide-react";
 import { Lamp } from "./Art";
 import { Controls, Brightness, Mixer } from "./Editor";
 import { Cards, DeviceForm, EntryForm } from "./Library";
 import Sync from "./Sync";
+import { FadeSelect, left } from "./Fade";
+import { describe, repeats } from "./Timing";
+import { InstallPanel, LocationForm } from "./Server";
 import {
   type Look,
   type State,
@@ -71,7 +75,8 @@ function App() {
     [override, temp] = useState<Partial<Look>>({}),
     [editing, edit] = useState<Entry>(),
     [toast, notify] = useState(""),
-    [pending, work] = useState(0);
+    [pending, work] = useState(0),
+    [fade, setFade] = useState(0);
   const timer = useRef(0),
     generation = useRef(0),
     notice = useRef(0);
@@ -229,8 +234,11 @@ function App() {
       show("Select Govee lights for white temperature");
       return Promise.resolve(false);
     }
-    return action("control", { ids, ...l });
+    return action("control", { ids, ...withFade(l) });
   }
+  // A scene can bring its own fade. Stop always acts at once.
+  const withFade = (l: Look): Look =>
+    fade && !l.transition && l.mode !== "stop" ? { ...l, transition: fade } : l;
   const queue = (l: Look) => {
     if (!ready) {
       show("Lamp offline");
@@ -251,7 +259,7 @@ function App() {
     clearTimeout(timer.current);
     temp(next.mode === "brightness" ? { brightness: l.brightness } : next);
     timer.current = window.setTimeout(async () => {
-      await action("control", { ids, ...next });
+      await action("control", { ids, ...withFade(next) });
       if (revision === generation.current) temp({});
     }, 160);
   };
@@ -428,6 +436,19 @@ function App() {
           )}
           <div className="ml-auto line small">
             {pending > 0 && <RefreshCw size={14} className="spin" />}
+            {!!data.undo && (
+              <button
+                className="soft"
+                title="Undo the last change to your lights"
+                disabled={!connected}
+                onClick={async () => {
+                  cancelDraft();
+                  if (await action("undo", {})) show("Change undone");
+                }}
+              >
+                <Undo2 /> Undo
+              </button>
+            )}
             <Wifi size={16} />
             {data.demo ? "Demo mode" : connected ? "Local network" : "Offline"}
           </div>
@@ -481,7 +502,7 @@ function App() {
                 <div className="room">
                   <Lamp
                     look={
-                      !draft && light.mode === "animation" && light.frame
+                      !draft && light.frame
                         ? { ...light, zones: light.frame }
                         : sceneLook
                     }
@@ -492,20 +513,22 @@ function App() {
                     <i style={{ background: preview(sceneLook)[0] }} />
                     {draft
                       ? "Preview"
-                      : !light.on
-                        ? "Off"
-                        : (
-                            {
-                              white: "White",
-                              color: "Solid color",
-                              zones: "12 zones",
-                              animation: "Animation",
-                              rainbow: "Rainbow",
-                              live: "Live sync",
-                            } as Record<string, string>
-                          )[light.mode] ||
-                          lampScenes.find((s) => s.look.mode === light.mode)
-                            ?.name}
+                      : light.fade
+                        ? "Fading · " + left(light.fade.remaining)
+                        : !light.on
+                          ? "Off"
+                          : (
+                              {
+                                white: "White",
+                                color: "Solid color",
+                                zones: "12 zones",
+                                animation: "Animation",
+                                rainbow: "Rainbow",
+                                live: "Live sync",
+                              } as Record<string, string>
+                            )[light.mode] ||
+                            lampScenes.find((s) => s.look.mode === light.mode)
+                              ?.name}
                   </div>
                   {running && (
                     <button
@@ -530,6 +553,8 @@ function App() {
                   save={() => open("scene")}
                   select={setDraft}
                   advanced={advanced}
+                  fade={fade}
+                  setFade={setFade}
                 />
               </div>
               <div className="sectionHead">
@@ -600,6 +625,7 @@ function App() {
                       </option>
                     ))}
                   </select>
+                  {page === 1 && <FadeSelect value={fade} change={setFade} />}
                   {page === 1 && (
                     <button
                       disabled={!ready || !advanced}
@@ -718,24 +744,14 @@ function App() {
                     <div className="panel line flex-wrap" key={i.id}>
                       <div>
                         <h2>
-                          {i.time} · {i.name}
+                          {describe(i, data.sun)} · {i.name}
                         </h2>
                         <p>
-                          {i.days
-                            ?.map(
-                              (d) =>
-                                [
-                                  "Sun",
-                                  "Mon",
-                                  "Tue",
-                                  "Wed",
-                                  "Thu",
-                                  "Fri",
-                                  "Sat",
-                                ][d],
-                            )
-                            .join(" ")}{" "}
-                          · {i.mode} ·{" "}
+                          {repeats(i)} ·{" "}
+                          {i.mode === "wake" ? "wake-up light" : i.mode}
+                          {i.transition
+                            ? " over " + left(i.transition)
+                            : ""} ·{" "}
                           {i.ids
                             ?.map(
                               (id) =>
@@ -814,6 +830,15 @@ function App() {
                       </div>
                     ))}
                   </div>
+                  <LocationForm
+                    key={JSON.stringify([
+                      data.sun?.latitude,
+                      data.sun?.longitude,
+                    ])}
+                    sun={data.sun}
+                    save={save}
+                  />
+                  <InstallPanel />
                   <div className="panel stack">
                     <h2>Server</h2>
                     <p>
@@ -896,6 +921,7 @@ function App() {
                 }
                 look={editing && modal === "schedule" ? editing : sceneLook}
                 prev={editing}
+                sun={data.sun}
                 save={save}
               />
             )}
