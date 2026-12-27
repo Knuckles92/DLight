@@ -1029,3 +1029,21 @@ aside {
   max-width: none;
   width: auto;
 }
+.moods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.moods button {
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  background: #23232c;
+  color: var(--muted);
+  border: 1px solid #30303b;
+}
+.moods button.active {
+  background: #302748;
+  color: #d4c4ff;
+  border-color: #6a52a8;
+}

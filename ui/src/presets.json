@@ -1,6 +1,7 @@
 [
   {
     "name": "Sunset",
+    "mood": "Nature & Sky",
     "art": 0,
     "look": {
       "mode": "animation",
@@ -74,6 +75,7 @@
   },
   {
     "name": "Aurora",
+    "mood": "Nature & Sky",
     "art": 1,
     "look": {
       "mode": "animation",
@@ -138,6 +140,7 @@
   },
   {
     "name": "Deep ocean",
+    "mood": "Nature & Sky",
     "art": 2,
     "look": {
       "mode": "animation",
@@ -189,6 +192,7 @@
   },
   {
     "name": "Firelight",
+    "mood": "Warm & Cozy",
     "art": 3,
     "look": {
       "mode": "animation",
@@ -209,6 +213,7 @@
   },
   {
     "name": "Lavender",
+    "mood": "Cosmic",
     "art": 4,
     "look": {
       "mode": "animation",
@@ -254,6 +259,7 @@
   },
   {
     "name": "Forest",
+    "mood": "Nature & Sky",
     "art": 5,
     "look": {
       "mode": "animation",
@@ -305,6 +311,7 @@
   },
   {
     "name": "Candle",
+    "mood": "Warm & Cozy",
     "art": 3,
     "look": {
       "mode": "animation",
@@ -326,6 +333,7 @@
   },
   {
     "name": "Slow sunset",
+    "mood": "Calm & Focus",
     "art": 0,
     "look": {
       "mode": "animation",
@@ -452,6 +460,7 @@
   },
   {
     "name": "Storm",
+    "mood": "Nature & Sky",
     "art": 8,
     "look": {
       "mode": "animation",
@@ -590,6 +599,7 @@
   },
   {
     "name": "Wind down",
+    "mood": "Calm & Focus",
     "art": 7,
     "look": {
       "mode": "animation",
@@ -635,7 +645,2092 @@
     }
   },
   {
+    "name": "Coral reef",
+    "mood": "Nature & Sky",
+    "art": 9,
+    "look": {
+      "mode": "animation",
+      "layers": [
+        {
+          "mode": "gradient",
+          "colors": [
+            "#00c8c0",
+            "#005898",
+            "#a81848",
+            "#ff4410"
+          ],
+          "seconds": 12,
+          "opacity": 100
+        },
+        {
+          "mode": "orbit",
+          "colors": [
+            "#003888",
+            "#00ffd0",
+            "#0068c8",
+            "#30ffe8",
+            "#004878"
+          ],
+          "seconds": 13,
+          "opacity": 90,
+          "mask": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ]
+        },
+        {
+          "mode": "orbit",
+          "colors": [
+            "#980838",
+            "#ff5810",
+            "#ff9410",
+            "#d81050",
+            "#ff3418"
+          ],
+          "seconds": 17,
+          "opacity": 86,
+          "mask": [
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ]
+        },
+        {
+          "mode": "flow",
+          "colors": [
+            "#004088",
+            "#00f0d0",
+            "#0060a0",
+            "#ff5020"
+          ],
+          "seconds": 21,
+          "opacity": 28,
+          "mask": [
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ]
+        }
+      ],
+      "transition": 2
+    }
+  },
+  {
+    "name": "Nebula",
+    "mood": "Cosmic",
+    "art": 10,
+    "look": {
+      "mode": "animation",
+      "layers": [
+        {
+          "mode": "gradient",
+          "colors": [
+            "#062478",
+            "#181080",
+            "#4c0c78",
+            "#24084c"
+          ],
+          "seconds": 12,
+          "opacity": 100
+        },
+        {
+          "mode": "orbit",
+          "colors": [
+            "#083898",
+            "#00f0ff",
+            "#0070e8",
+            "#28ffe4",
+            "#0c1c70"
+          ],
+          "seconds": 15,
+          "opacity": 86,
+          "mask": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ]
+        },
+        {
+          "mode": "orbit",
+          "colors": [
+            "#2c0868",
+            "#ff1080",
+            "#a018ff",
+            "#1c0850",
+            "#e020a8"
+          ],
+          "seconds": 19,
+          "opacity": 84,
+          "mask": [
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ]
+        },
+        {
+          "mode": "flow",
+          "colors": [
+            "#0c1060",
+            "#00d8ff",
+            "#300c80",
+            "#ff2098",
+            "#0c2078"
+          ],
+          "seconds": 23,
+          "opacity": 36
+        }
+      ],
+      "transition": 3
+    }
+  },
+  {
+    "name": "Opal",
+    "mood": "Cosmic",
+    "art": 11,
+    "look": {
+      "mode": "animation",
+      "layers": [
+        {
+          "mode": "gradient",
+          "colors": [
+            "#00e8ff",
+            "#4888ff",
+            "#b848e8",
+            "#e87830"
+          ],
+          "seconds": 12,
+          "opacity": 100
+        },
+        {
+          "mode": "orbit",
+          "colors": [
+            "#00f5e0",
+            "#3880ff",
+            "#28e0ff",
+            "#9858ff"
+          ],
+          "seconds": 16,
+          "opacity": 85,
+          "mask": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ]
+        },
+        {
+          "mode": "orbit",
+          "colors": [
+            "#e87828",
+            "#e83898",
+            "#f0b030",
+            "#9048ff"
+          ],
+          "seconds": 21,
+          "opacity": 76,
+          "mask": [
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ]
+        },
+        {
+          "mode": "sequence",
+          "opacity": 38,
+          "mask": [
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ],
+          "frames": [
+            {
+              "colors": [
+                "#00ffe0"
+              ],
+              "seconds": 8,
+              "ease": "smooth"
+            },
+            {
+              "colors": [
+                "#9860ff"
+              ],
+              "seconds": 8,
+              "ease": "smooth"
+            },
+            {
+              "colors": [
+                "#ff68a8"
+              ],
+              "seconds": 8,
+              "ease": "smooth"
+            },
+            {
+              "colors": [
+                "#ffc040"
+              ],
+              "seconds": 8,
+              "ease": "smooth"
+            }
+          ]
+        }
+      ],
+      "transition": 3
+    }
+  },
+  {
+    "name": "49ers",
+    "mood": "Vibrant",
+    "art": 12,
+    "look": {
+      "mode": "animation",
+      "layers": [
+        {
+          "mode": "sequence",
+          "opacity": 100,
+          "frames": [
+            {
+              "colors": [
+                "#f50012",
+                "#ff0012",
+                "#f50012",
+                "#b8000c",
+                "#d0000e",
+                "#b8000c",
+                "#c0a800",
+                "#d4be00",
+                "#c0a800",
+                "#e8dc00",
+                "#f5ea00",
+                "#e8dc00"
+              ],
+              "seconds": 3.4,
+              "ease": "smooth"
+            },
+            {
+              "colors": [
+                "#e8dc00",
+                "#c8b200",
+                "#d8000e",
+                "#f5ea00",
+                "#c0a800",
+                "#ff0012",
+                "#e8dc00",
+                "#b8000c",
+                "#ff0012",
+                "#d4be00",
+                "#c8000e",
+                "#f50012"
+              ],
+              "seconds": 2.6,
+              "ease": "smooth"
+            },
+            {
+              "colors": [
+                "#e8dc00",
+                "#f5ea00",
+                "#e8dc00",
+                "#c0a800",
+                "#d4be00",
+                "#c0a800",
+                "#b8000c",
+                "#d0000e",
+                "#b8000c",
+                "#f50012",
+                "#ff0012",
+                "#f50012"
+              ],
+              "seconds": 3.4,
+              "ease": "smooth"
+            },
+            {
+              "colors": [
+                "#d8000e",
+                "#c8b200",
+                "#e8dc00",
+                "#ff0012",
+                "#c0a800",
+                "#f5ea00",
+                "#ff0012",
+                "#b8000c",
+                "#e8dc00",
+                "#f50012",
+                "#c8000e",
+                "#d4be00"
+              ],
+              "seconds": 2.6,
+              "ease": "smooth"
+            }
+          ]
+        }
+      ],
+      "transition": 2
+    }
+  },
+  {
+    "name": "Ember hearth",
+    "mood": "Warm & Cozy",
+    "art": 13,
+    "look": {
+      "mode": "animation",
+      "layers": [
+        {
+          "mode": "gradient",
+          "colors": [
+            "#280204",
+            "#700800",
+            "#c82400",
+            "#600600"
+          ],
+          "seconds": 12,
+          "opacity": 100
+        },
+        {
+          "mode": "fire",
+          "colors": [
+            "#380200",
+            "#c01800",
+            "#ff4800",
+            "#ff8c00"
+          ],
+          "seconds": 7,
+          "opacity": 82,
+          "mask": [
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ]
+        },
+        {
+          "mode": "orbit",
+          "colors": [
+            "#200004",
+            "#981000",
+            "#180002",
+            "#d83800"
+          ],
+          "seconds": 17,
+          "opacity": 65,
+          "mask": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ]
+        },
+        {
+          "mode": "pulse",
+          "colors": [
+            "#480400",
+            "#e03000"
+          ],
+          "seconds": 11,
+          "opacity": 50,
+          "mask": [
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ]
+        }
+      ],
+      "transition": 3
+    }
+  },
+  {
+    "name": "Golden hour",
+    "mood": "Warm & Cozy",
+    "art": 14,
+    "look": {
+      "mode": "animation",
+      "layers": [
+        {
+          "mode": "gradient",
+          "colors": [
+            "#e88800",
+            "#d85000",
+            "#a82000",
+            "#680800"
+          ],
+          "seconds": 12,
+          "opacity": 100
+        },
+        {
+          "mode": "orbit",
+          "colors": [
+            "#c85800",
+            "#ff9c00",
+            "#982c00",
+            "#e87800"
+          ],
+          "seconds": 15,
+          "opacity": 82,
+          "mask": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ]
+        },
+        {
+          "mode": "orbit",
+          "colors": [
+            "#580800",
+            "#b82800",
+            "#400400",
+            "#d84800"
+          ],
+          "seconds": 21,
+          "opacity": 78,
+          "mask": [
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ]
+        },
+        {
+          "mode": "pulse",
+          "colors": [
+            "#b83800",
+            "#ff8800"
+          ],
+          "seconds": 13,
+          "opacity": 35,
+          "mask": [
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ]
+        }
+      ],
+      "transition": 3
+    }
+  },
+  {
+    "name": "Kyoto lantern",
+    "mood": "Warm & Cozy",
+    "art": 15,
+    "look": {
+      "mode": "animation",
+      "layers": [
+        {
+          "mode": "gradient",
+          "colors": [
+            "#b00004",
+            "#d80804",
+            "#e05800",
+            "#b83800"
+          ],
+          "seconds": 12,
+          "opacity": 100
+        },
+        {
+          "mode": "orbit",
+          "colors": [
+            "#780004",
+            "#e00008",
+            "#500002",
+            "#c00808"
+          ],
+          "seconds": 15,
+          "opacity": 88,
+          "mask": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ]
+        },
+        {
+          "mode": "orbit",
+          "colors": [
+            "#a83800",
+            "#ff8c00",
+            "#c85800",
+            "#e06c00"
+          ],
+          "seconds": 19,
+          "opacity": 86,
+          "mask": [
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ]
+        },
+        {
+          "mode": "pulse",
+          "colors": [
+            "#c83800",
+            "#ff7800"
+          ],
+          "seconds": 11,
+          "opacity": 35,
+          "mask": [
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ]
+        }
+      ],
+      "transition": 3
+    }
+  },
+  {
+    "name": "Glacier",
+    "mood": "Nature & Sky",
+    "art": 16,
+    "look": {
+      "mode": "animation",
+      "layers": [
+        {
+          "mode": "gradient",
+          "colors": [
+            "#90f8ff",
+            "#10c4e8",
+            "#0060c8",
+            "#022070"
+          ],
+          "seconds": 12,
+          "opacity": 100
+        },
+        {
+          "mode": "orbit",
+          "colors": [
+            "#00b8e8",
+            "#b8ffff",
+            "#0088d8",
+            "#48f0ff"
+          ],
+          "seconds": 16,
+          "opacity": 75,
+          "mask": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ]
+        },
+        {
+          "mode": "flow",
+          "colors": [
+            "#021858",
+            "#0068d8",
+            "#042c88",
+            "#00a8e0"
+          ],
+          "seconds": 23,
+          "opacity": 65,
+          "mask": [
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ]
+        },
+        {
+          "mode": "pulse",
+          "colors": [
+            "#0090d8",
+            "#70f0ff"
+          ],
+          "seconds": 11,
+          "opacity": 28,
+          "mask": [
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ]
+        }
+      ],
+      "transition": 3
+    }
+  },
+  {
+    "name": "Sakura breeze",
+    "mood": "Nature & Sky",
+    "art": 17,
+    "look": {
+      "mode": "animation",
+      "layers": [
+        {
+          "mode": "gradient",
+          "colors": [
+            "#100458",
+            "#380878",
+            "#b80860",
+            "#e82080"
+          ],
+          "seconds": 12,
+          "opacity": 100
+        },
+        {
+          "mode": "orbit",
+          "colors": [
+            "#0c0448",
+            "#380898",
+            "#1c0868",
+            "#680890"
+          ],
+          "seconds": 17,
+          "opacity": 85,
+          "mask": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ]
+        },
+        {
+          "mode": "orbit",
+          "colors": [
+            "#980450",
+            "#ff2890",
+            "#d81070",
+            "#ff58a8",
+            "#780448"
+          ],
+          "seconds": 13,
+          "opacity": 86,
+          "mask": [
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ]
+        },
+        {
+          "mode": "flow",
+          "colors": [
+            "#180458",
+            "#c81070",
+            "#ff3898",
+            "#280878"
+          ],
+          "seconds": 23,
+          "opacity": 28,
+          "mask": [
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ]
+        }
+      ],
+      "transition": 3
+    }
+  },
+  {
+    "name": "Desert dusk",
+    "mood": "Nature & Sky",
+    "art": 18,
+    "look": {
+      "mode": "animation",
+      "layers": [
+        {
+          "mode": "gradient",
+          "colors": [
+            "#102088",
+            "#6c2488",
+            "#d84858",
+            "#e87820"
+          ],
+          "seconds": 12,
+          "opacity": 100
+        },
+        {
+          "mode": "orbit",
+          "colors": [
+            "#0c1870",
+            "#4030b8",
+            "#182888",
+            "#882890"
+          ],
+          "seconds": 19,
+          "opacity": 72,
+          "mask": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ]
+        },
+        {
+          "mode": "orbit",
+          "colors": [
+            "#b83028",
+            "#ff8428",
+            "#d84850",
+            "#ffa838"
+          ],
+          "seconds": 14,
+          "opacity": 70,
+          "mask": [
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ]
+        },
+        {
+          "mode": "flow",
+          "colors": [
+            "#482080",
+            "#d84868",
+            "#e87028",
+            "#202078"
+          ],
+          "seconds": 29,
+          "opacity": 30
+        }
+      ],
+      "transition": 3
+    }
+  },
+  {
+    "name": "Bioluminescence",
+    "mood": "Nature & Sky",
+    "art": 19,
+    "look": {
+      "mode": "animation",
+      "layers": [
+        {
+          "mode": "gradient",
+          "colors": [
+            "#001038",
+            "#00184c",
+            "#002458",
+            "#000c2c"
+          ],
+          "seconds": 12,
+          "opacity": 100
+        },
+        {
+          "mode": "orbit",
+          "colors": [
+            "#001440",
+            "#00ffd8",
+            "#003068",
+            "#00c8ff",
+            "#001038"
+          ],
+          "seconds": 13,
+          "opacity": 88,
+          "mask": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ]
+        },
+        {
+          "mode": "orbit",
+          "colors": [
+            "#001038",
+            "#00ffa0",
+            "#00285c",
+            "#00e0ff",
+            "#001440"
+          ],
+          "seconds": 19,
+          "opacity": 82,
+          "mask": [
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ]
+        },
+        {
+          "mode": "flow",
+          "colors": [
+            "#001238",
+            "#00f8e0",
+            "#001848",
+            "#00a8ff"
+          ],
+          "seconds": 25,
+          "opacity": 40
+        }
+      ],
+      "transition": 3
+    }
+  },
+  {
+    "name": "Autumn leaves",
+    "mood": "Nature & Sky",
+    "art": 20,
+    "look": {
+      "mode": "animation",
+      "layers": [
+        {
+          "mode": "gradient",
+          "colors": [
+            "#ffb010",
+            "#e84808",
+            "#a81008",
+            "#501404"
+          ],
+          "seconds": 12,
+          "opacity": 100
+        },
+        {
+          "mode": "orbit",
+          "colors": [
+            "#d83808",
+            "#ffc418",
+            "#981008",
+            "#ff7810",
+            "#b82808"
+          ],
+          "seconds": 14,
+          "opacity": 80,
+          "mask": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ]
+        },
+        {
+          "mode": "flow",
+          "colors": [
+            "#681004",
+            "#d84008",
+            "#ff9410",
+            "#881808"
+          ],
+          "seconds": 21,
+          "opacity": 55,
+          "mask": [
+            4,
+            5,
+            6,
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ]
+        },
+        {
+          "mode": "pulse",
+          "colors": [
+            "#5c1404",
+            "#b83808"
+          ],
+          "seconds": 11,
+          "opacity": 40,
+          "mask": [
+            10,
+            11,
+            12
+          ]
+        }
+      ],
+      "transition": 3
+    }
+  },
+  {
+    "name": "Volcano",
+    "mood": "Nature & Sky",
+    "art": 21,
+    "look": {
+      "mode": "animation",
+      "layers": [
+        {
+          "mode": "gradient",
+          "colors": [
+            "#28040c",
+            "#680808",
+            "#c81c00",
+            "#ff6800"
+          ],
+          "seconds": 12,
+          "opacity": 100
+        },
+        {
+          "mode": "fire",
+          "colors": [
+            "#240408",
+            "#b81000",
+            "#ff4800",
+            "#ffb010"
+          ],
+          "seconds": 6,
+          "opacity": 80,
+          "mask": [
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ]
+        },
+        {
+          "mode": "flow",
+          "colors": [
+            "#ff7000",
+            "#c81400",
+            "#30040c",
+            "#ff3000",
+            "#1c0408"
+          ],
+          "seconds": 13,
+          "opacity": 65,
+          "mask": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ]
+        },
+        {
+          "mode": "orbit",
+          "colors": [
+            "#20040c",
+            "#ff4000",
+            "#480814",
+            "#ff9010"
+          ],
+          "seconds": 17,
+          "opacity": 40,
+          "mask": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ]
+        }
+      ],
+      "transition": 2
+    }
+  },
+  {
+    "name": "Solar eclipse",
+    "mood": "Cosmic",
+    "art": 22,
+    "look": {
+      "mode": "animation",
+      "layers": [
+        {
+          "mode": "gradient",
+          "colors": [
+            "#ffb820",
+            "#581058",
+            "#140634",
+            "#3c0c48"
+          ],
+          "seconds": 12,
+          "opacity": 100
+        },
+        {
+          "mode": "orbit",
+          "colors": [
+            "#ff9010",
+            "#fff0a0",
+            "#d83810",
+            "#ffc838",
+            "#380838"
+          ],
+          "seconds": 15,
+          "opacity": 88,
+          "mask": [
+            1,
+            2,
+            3
+          ]
+        },
+        {
+          "mode": "orbit",
+          "colors": [
+            "#100630",
+            "#6c1880",
+            "#180838",
+            "#b82048"
+          ],
+          "seconds": 21,
+          "opacity": 72,
+          "mask": [
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ]
+        },
+        {
+          "mode": "pulse",
+          "colors": [
+            "#180638",
+            "#7a1c68"
+          ],
+          "seconds": 13,
+          "opacity": 50,
+          "mask": [
+            10,
+            11,
+            12
+          ]
+        }
+      ],
+      "transition": 3
+    }
+  },
+  {
+    "name": "Moonlight",
+    "mood": "Cosmic",
+    "art": 23,
+    "look": {
+      "mode": "animation",
+      "layers": [
+        {
+          "mode": "gradient",
+          "colors": [
+            "#b8d8ff",
+            "#3860b8",
+            "#122468",
+            "#08123c"
+          ],
+          "seconds": 12,
+          "opacity": 100
+        },
+        {
+          "mode": "orbit",
+          "colors": [
+            "#5080d0",
+            "#dceeff",
+            "#2c50a8",
+            "#98c4ff"
+          ],
+          "seconds": 19,
+          "opacity": 70,
+          "mask": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ]
+        },
+        {
+          "mode": "flow",
+          "colors": [
+            "#081444",
+            "#244498",
+            "#102060",
+            "#4874c8"
+          ],
+          "seconds": 27,
+          "opacity": 55,
+          "mask": [
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ]
+        },
+        {
+          "mode": "pulse",
+          "colors": [
+            "#1a3078",
+            "#6088d8"
+          ],
+          "seconds": 14,
+          "opacity": 25,
+          "mask": [
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ]
+        }
+      ],
+      "transition": 4,
+      "brightness": 65
+    }
+  },
+  {
+    "name": "Cyberpunk",
+    "mood": "Neon & Cyber",
+    "art": 24,
+    "look": {
+      "mode": "animation",
+      "layers": [
+        {
+          "mode": "gradient",
+          "colors": [
+            "#ff007a",
+            "#6800c8",
+            "#003098",
+            "#00e8ff"
+          ],
+          "seconds": 12,
+          "opacity": 100
+        },
+        {
+          "mode": "orbit",
+          "colors": [
+            "#ff0078",
+            "#200058",
+            "#ff28b8",
+            "#00f0ff",
+            "#180048"
+          ],
+          "seconds": 11,
+          "opacity": 88,
+          "mask": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ]
+        },
+        {
+          "mode": "orbit",
+          "colors": [
+            "#00f5ff",
+            "#12004c",
+            "#0088ff",
+            "#ff0088",
+            "#081048"
+          ],
+          "seconds": 17,
+          "opacity": 86,
+          "mask": [
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ]
+        },
+        {
+          "mode": "flow",
+          "colors": [
+            "#200060",
+            "#ff0080",
+            "#00e8ff",
+            "#380098"
+          ],
+          "seconds": 23,
+          "opacity": 32
+        }
+      ],
+      "transition": 2
+    }
+  },
+  {
+    "name": "Synthwave",
+    "mood": "Neon & Cyber",
+    "art": 25,
+    "look": {
+      "mode": "animation",
+      "layers": [
+        {
+          "mode": "gradient",
+          "colors": [
+            "#ff5800",
+            "#e80060",
+            "#4800b8",
+            "#0c0478"
+          ],
+          "seconds": 12,
+          "opacity": 100
+        },
+        {
+          "mode": "orbit",
+          "colors": [
+            "#e83800",
+            "#ff8800",
+            "#d80058",
+            "#ff2048"
+          ],
+          "seconds": 14,
+          "opacity": 86,
+          "mask": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ]
+        },
+        {
+          "mode": "orbit",
+          "colors": [
+            "#080468",
+            "#6800e0",
+            "#0018a0",
+            "#9800ff",
+            "#0c0878"
+          ],
+          "seconds": 19,
+          "opacity": 88,
+          "mask": [
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ]
+        },
+        {
+          "mode": "pulse",
+          "colors": [
+            "#c80068",
+            "#5800d8"
+          ],
+          "seconds": 11,
+          "opacity": 30,
+          "mask": [
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ]
+        }
+      ],
+      "transition": 2
+    }
+  },
+  {
+    "name": "Tokyo rain",
+    "mood": "Neon & Cyber",
+    "art": 26,
+    "look": {
+      "mode": "animation",
+      "layers": [
+        {
+          "mode": "gradient",
+          "colors": [
+            "#061838",
+            "#0c284c",
+            "#142048",
+            "#081430"
+          ],
+          "seconds": 12,
+          "opacity": 100
+        },
+        {
+          "mode": "orbit",
+          "colors": [
+            "#081c3c",
+            "#ff1838",
+            "#0a2040",
+            "#00e8ff",
+            "#0c1838",
+            "#ffb020"
+          ],
+          "seconds": 15,
+          "opacity": 86,
+          "mask": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ]
+        },
+        {
+          "mode": "flow",
+          "colors": [
+            "#061834",
+            "#00d8f0",
+            "#101840",
+            "#ff2050",
+            "#082038"
+          ],
+          "seconds": 19,
+          "opacity": 68,
+          "mask": [
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ]
+        },
+        {
+          "mode": "orbit",
+          "colors": [
+            "#0a1c3c",
+            "#ff8818",
+            "#082440",
+            "#ff2060"
+          ],
+          "seconds": 23,
+          "opacity": 45,
+          "mask": [
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ]
+        }
+      ],
+      "transition": 3
+    }
+  },
+  {
+    "name": "Matrix",
+    "mood": "Neon & Cyber",
+    "art": 27,
+    "look": {
+      "mode": "animation",
+      "layers": [
+        {
+          "mode": "gradient",
+          "colors": [
+            "#003814",
+            "#00240c",
+            "#001808",
+            "#000c04"
+          ],
+          "seconds": 12,
+          "opacity": 100
+        },
+        {
+          "mode": "flow",
+          "colors": [
+            "#001006",
+            "#00ff48",
+            "#00280c",
+            "#70ff98",
+            "#001408",
+            "#00c838"
+          ],
+          "seconds": 9,
+          "opacity": 90
+        },
+        {
+          "mode": "orbit",
+          "colors": [
+            "#001808",
+            "#00ff60",
+            "#003010",
+            "#90ffb0",
+            "#001004"
+          ],
+          "seconds": 13,
+          "opacity": 55,
+          "mask": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ]
+        },
+        {
+          "mode": "pulse",
+          "colors": [
+            "#00200a",
+            "#00d840"
+          ],
+          "seconds": 7,
+          "opacity": 30,
+          "mask": [
+            10,
+            11,
+            12
+          ]
+        }
+      ],
+      "transition": 2
+    }
+  },
+  {
+    "name": "Vaporwave",
+    "mood": "Neon & Cyber",
+    "art": 28,
+    "look": {
+      "mode": "animation",
+      "layers": [
+        {
+          "mode": "gradient",
+          "colors": [
+            "#00a8a8",
+            "#0058a8",
+            "#8800a8",
+            "#d80078"
+          ],
+          "seconds": 12,
+          "opacity": 100
+        },
+        {
+          "mode": "orbit",
+          "colors": [
+            "#0078a8",
+            "#00d8c0",
+            "#004898",
+            "#00b8d8"
+          ],
+          "seconds": 15,
+          "opacity": 88,
+          "mask": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ]
+        },
+        {
+          "mode": "orbit",
+          "colors": [
+            "#980078",
+            "#ff0098",
+            "#6800b8",
+            "#d80088"
+          ],
+          "seconds": 19,
+          "opacity": 88,
+          "mask": [
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ]
+        },
+        {
+          "mode": "pulse",
+          "colors": [
+            "#0088b8",
+            "#b80098"
+          ],
+          "seconds": 13,
+          "opacity": 26,
+          "mask": [
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ]
+        }
+      ],
+      "transition": 3
+    }
+  },
+  {
+    "name": "Velvet lounge",
+    "mood": "Neon & Cyber",
+    "art": 29,
+    "look": {
+      "mode": "animation",
+      "layers": [
+        {
+          "mode": "gradient",
+          "colors": [
+            "#300050",
+            "#580048",
+            "#981808",
+            "#c04400"
+          ],
+          "seconds": 12,
+          "opacity": 100
+        },
+        {
+          "mode": "orbit",
+          "colors": [
+            "#200040",
+            "#700060",
+            "#380058",
+            "#980050"
+          ],
+          "seconds": 17,
+          "opacity": 86,
+          "mask": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ]
+        },
+        {
+          "mode": "orbit",
+          "colors": [
+            "#680c00",
+            "#d84800",
+            "#981c00",
+            "#ff7000"
+          ],
+          "seconds": 21,
+          "opacity": 82,
+          "mask": [
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ]
+        },
+        {
+          "mode": "pulse",
+          "colors": [
+            "#480038",
+            "#b83008"
+          ],
+          "seconds": 13,
+          "opacity": 30,
+          "mask": [
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ]
+        }
+      ],
+      "transition": 4
+    }
+  },
+  {
+    "name": "Tropical punch",
+    "mood": "Vibrant",
+    "art": 30,
+    "look": {
+      "mode": "animation",
+      "layers": [
+        {
+          "mode": "gradient",
+          "colors": [
+            "#00b880",
+            "#007888",
+            "#d80058",
+            "#ff4000"
+          ],
+          "seconds": 12,
+          "opacity": 100
+        },
+        {
+          "mode": "orbit",
+          "colors": [
+            "#008868",
+            "#00d898",
+            "#0068a8",
+            "#00c860"
+          ],
+          "seconds": 13,
+          "opacity": 88,
+          "mask": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ]
+        },
+        {
+          "mode": "orbit",
+          "colors": [
+            "#c80048",
+            "#ff4800",
+            "#e80078",
+            "#ff7800",
+            "#b80038"
+          ],
+          "seconds": 17,
+          "opacity": 88,
+          "mask": [
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ]
+        },
+        {
+          "mode": "flow",
+          "colors": [
+            "#009878",
+            "#e80060",
+            "#ff5000",
+            "#008098"
+          ],
+          "seconds": 23,
+          "opacity": 24,
+          "mask": [
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ]
+        }
+      ],
+      "transition": 2
+    }
+  },
+  {
+    "name": "Prism",
+    "mood": "Vibrant",
+    "art": 31,
+    "look": {
+      "mode": "animation",
+      "layers": [
+        {
+          "mode": "orbit",
+          "colors": [
+            "#d80028",
+            "#e86800",
+            "#00b838",
+            "#0098d8",
+            "#3808d8",
+            "#c800a8"
+          ],
+          "seconds": 18,
+          "opacity": 100
+        },
+        {
+          "mode": "flow",
+          "colors": [
+            "#00a8d8",
+            "#4808d8",
+            "#d80058",
+            "#e07800",
+            "#00b848"
+          ],
+          "seconds": 23,
+          "opacity": 55,
+          "mask": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ]
+        },
+        {
+          "mode": "orbit",
+          "colors": [
+            "#e07000",
+            "#d80048",
+            "#5808d8",
+            "#00a8d8",
+            "#00c050"
+          ],
+          "seconds": 13,
+          "opacity": 50,
+          "mask": [
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ]
+        }
+      ],
+      "transition": 2
+    }
+  },
+  {
+    "name": "Lava lamp",
+    "mood": "Vibrant",
+    "art": 32,
+    "look": {
+      "mode": "animation",
+      "layers": [
+        {
+          "mode": "gradient",
+          "colors": [
+            "#180068",
+            "#280080",
+            "#580060",
+            "#880820"
+          ],
+          "seconds": 12,
+          "opacity": 100
+        },
+        {
+          "mode": "flow",
+          "colors": [
+            "#180068",
+            "#e81800",
+            "#ff6000",
+            "#c80040",
+            "#1c0070",
+            "#140058"
+          ],
+          "seconds": 14,
+          "opacity": 84
+        },
+        {
+          "mode": "orbit",
+          "colors": [
+            "#1c0070",
+            "#ff3800",
+            "#180060",
+            "#d80058"
+          ],
+          "seconds": 19,
+          "opacity": 65,
+          "mask": [
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ]
+        },
+        {
+          "mode": "pulse",
+          "colors": [
+            "#380058",
+            "#e82800"
+          ],
+          "seconds": 11,
+          "opacity": 55,
+          "mask": [
+            10,
+            11,
+            12
+          ]
+        }
+      ],
+      "transition": 3
+    }
+  },
+  {
+    "name": "Citrus burst",
+    "mood": "Vibrant",
+    "art": 33,
+    "look": {
+      "mode": "animation",
+      "layers": [
+        {
+          "mode": "gradient",
+          "colors": [
+            "#18b800",
+            "#60c800",
+            "#e85800",
+            "#d82000"
+          ],
+          "seconds": 12,
+          "opacity": 100
+        },
+        {
+          "mode": "orbit",
+          "colors": [
+            "#009810",
+            "#58d800",
+            "#20b000",
+            "#98d800"
+          ],
+          "seconds": 13,
+          "opacity": 88,
+          "mask": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ]
+        },
+        {
+          "mode": "orbit",
+          "colors": [
+            "#c81800",
+            "#ff6800",
+            "#e83800",
+            "#ff8800",
+            "#b81000"
+          ],
+          "seconds": 17,
+          "opacity": 88,
+          "mask": [
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ]
+        },
+        {
+          "mode": "pulse",
+          "colors": [
+            "#78c000",
+            "#ff5800"
+          ],
+          "seconds": 11,
+          "opacity": 24,
+          "mask": [
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ]
+        }
+      ],
+      "transition": 2
+    }
+  },
+  {
+    "name": "Morning mist",
+    "mood": "Calm & Focus",
+    "art": 34,
+    "look": {
+      "mode": "animation",
+      "layers": [
+        {
+          "mode": "gradient",
+          "colors": [
+            "#0070d8",
+            "#0098c0",
+            "#c86010",
+            "#e07818"
+          ],
+          "seconds": 12,
+          "opacity": 100
+        },
+        {
+          "mode": "orbit",
+          "colors": [
+            "#0058c8",
+            "#00b8d8",
+            "#0078b8",
+            "#20a8e0"
+          ],
+          "seconds": 17,
+          "opacity": 86,
+          "mask": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ]
+        },
+        {
+          "mode": "orbit",
+          "colors": [
+            "#b84808",
+            "#f08818",
+            "#c85808",
+            "#e07020"
+          ],
+          "seconds": 21,
+          "opacity": 86,
+          "mask": [
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ]
+        },
+        {
+          "mode": "pulse",
+          "colors": [
+            "#0090c0",
+            "#d87020"
+          ],
+          "seconds": 14,
+          "opacity": 24,
+          "mask": [
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ]
+        }
+      ],
+      "transition": 4
+    }
+  },
+  {
+    "name": "Zen garden",
+    "mood": "Calm & Focus",
+    "art": 35,
+    "look": {
+      "mode": "animation",
+      "layers": [
+        {
+          "mode": "gradient",
+          "colors": [
+            "#209868",
+            "#48b878",
+            "#b8a870",
+            "#8c7040"
+          ],
+          "seconds": 12,
+          "opacity": 100
+        },
+        {
+          "mode": "orbit",
+          "colors": [
+            "#107850",
+            "#58d888",
+            "#208858",
+            "#80e0a0"
+          ],
+          "seconds": 21,
+          "opacity": 65,
+          "mask": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ]
+        },
+        {
+          "mode": "pulse",
+          "colors": [
+            "#887040",
+            "#d8c088"
+          ],
+          "seconds": 16,
+          "opacity": 55,
+          "mask": [
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ]
+        },
+        {
+          "mode": "flow",
+          "colors": [
+            "#187048",
+            "#68c080",
+            "#a89860",
+            "#288058"
+          ],
+          "seconds": 31,
+          "opacity": 30
+        }
+      ],
+      "transition": 4
+    }
+  },
+  {
     "name": "Rainbow",
+    "mood": "Vibrant",
     "art": 6,
     "look": {
       "mode": "rainbow"
@@ -643,6 +2738,7 @@
   },
   {
     "name": "Reading",
+    "mood": "Calm & Focus",
     "art": 7,
     "look": {
       "mode": "white",
@@ -653,6 +2749,7 @@
   },
   {
     "name": "Cozy",
+    "mood": "Warm & Cozy",
     "art": 0,
     "look": {
       "mode": "white",
@@ -663,6 +2760,7 @@
   },
   {
     "name": "Daylight",
+    "mood": "Calm & Focus",
     "art": 2,
     "look": {
       "mode": "white",
@@ -673,6 +2771,7 @@
   },
   {
     "name": "Violet",
+    "mood": "Cosmic",
     "art": 4,
     "look": {
       "mode": "color",

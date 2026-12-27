@@ -17,6 +17,7 @@ var naturePack []byte
 
 type preset struct {
 	Name       string `json:"name"`
+	Mood       string `json:"mood,omitempty"`
 	Look       Look   `json:"look"`
 	Art        int    `json:"art"`
 	Collection string `json:"collection,omitempty"`
@@ -30,7 +31,7 @@ func catalog() []preset {
 	}
 	art := []int{2, 3, 4, 5, 2, 5}
 	for i, item := range pack {
-		scenes = append(scenes, preset{item.Name, item.Look, art[i%len(art)], "nature"})
+		scenes = append(scenes, preset{item.Name, "", item.Look, art[i%len(art)], "nature"})
 	}
 	return scenes
 }

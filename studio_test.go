@@ -79,12 +79,20 @@ func TestStudioAPI(t *testing.T) {
 		t.Fatal(lights)
 	}
 	scenes := catalog()
-	if len(scenes) != 21 {
-		t.Fatal("expected 15 built-in and 6 Nature presets")
+	if len(scenes) != 48 {
+		t.Fatal("expected 42 built-in and 6 Nature presets")
 	}
+	names := map[string]bool{}
 	for _, s := range scenes {
 		if err := s.Look.valid(); err != nil {
 			t.Fatal(s, err)
+		}
+		if names[s.Name] {
+			t.Fatalf("duplicate preset name %s", s.Name)
+		}
+		names[s.Name] = true
+		if s.Collection == "" && s.Mood == "" {
+			t.Fatalf("built-in preset %s missing mood", s.Name)
 		}
 	}
 }

@@ -76,7 +76,8 @@ function App() {
     [editing, edit] = useState<Entry>(),
     [toast, notify] = useState(""),
     [pending, work] = useState(0),
-    [fade, setFade] = useState(AUTO);
+    [fade, setFade] = useState(AUTO),
+    [mood, setMood] = useState("All");
   const timer = useRef(0),
     generation = useRef(0),
     notice = useRef(0);
@@ -160,6 +161,12 @@ function App() {
       .filter((i) => i.kind === "scene")
       .map((i) => ({ id: i.id, name: i.name, art: 0, look: lookOf(i) })),
     presets = [...saved, ...scenes, ...nature],
+    moods = [
+      "All",
+      ...new Set(scenes.map((s) => s.mood).filter((m): m is string => !!m)),
+    ],
+    visibleScenes =
+      mood === "All" ? scenes : scenes.filter((s) => s.mood === mood),
     schedules = items.filter((i) => i.kind === "schedule");
   const rooms = [...new Set(lights.map((l) => l.room).filter(Boolean))];
   const initial = lights.find((l) => l.id === "demo-1") ?? lights[0];
@@ -714,9 +721,24 @@ function App() {
                       <Cards list={natural} run={apply} />
                     </section>
                   )}
-                  <h2 className="sectionHead">Built-in scenes</h2>
+                  <div className="sectionHead flex-wrap">
+                    <h2>Built-in scenes</h2>
+                    <div className="moods" role="tablist" aria-label="Filter scenes by mood">
+                      {moods.map((m) => (
+                        <button
+                          key={m}
+                          role="tab"
+                          aria-selected={mood === m}
+                          className={mood === m ? "active" : ""}
+                          onClick={() => setMood(m)}
+                        >
+                          {m}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                   <Cards
-                    list={scenes}
+                    list={visibleScenes}
                     run={apply}
                     edit={advanced ? customize : undefined}
                   />

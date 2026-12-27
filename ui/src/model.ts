@@ -57,7 +57,13 @@ export type State = {
     sunset?: string;
   };
 };
-export type Scene = { name: string; look: Look; art: number; id?: string };
+export type Scene = {
+  name: string;
+  mood?: string;
+  look: Look;
+  art: number;
+  id?: string;
+};
 export const lookOf = ({
   mode,
   color,
