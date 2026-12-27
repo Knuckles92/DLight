@@ -169,8 +169,12 @@ function App() {
       "All",
       ...new Set(scenes.map((s) => s.mood).filter((m): m is string => !!m)),
     ],
-    visibleScenes =
-      mood === "All" ? scenes : scenes.filter((s) => s.mood === mood),
+    // Firmware scenes have their own section, On the lamp.
+    visibleScenes = scenes.filter(
+      (s) =>
+        !nativeModes.includes(s.look.mode) &&
+        (mood === "All" || s.mood === mood),
+    ),
     schedules = items.filter((i) => i.kind === "schedule");
   const rooms = [...new Set(lights.map((l) => l.room).filter(Boolean))];
   const initial = lights.find((l) => l.id === "demo-1") ?? lights[0];
@@ -803,7 +807,7 @@ function App() {
                     </section>
                   )}
                   <div className="sectionHead flex-wrap">
-                    <h2>Built-in scenes</h2>
+                    <h2>DLight scenes</h2>
                     <div className="moods" role="tablist" aria-label="Filter scenes by mood">
                       {moods.map((m) => (
                         <button
