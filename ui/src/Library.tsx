@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { Check, Play, Trash2, PenLine } from "lucide-react";
+import { Check, Play, Trash2, PenLine, Sparkles } from "lucide-react";
 import { Art } from "./Art";
 import {
   key,
   lookOf,
   preview,
+  suggestedRooms,
   type Entry,
   type Scene,
   type Light,
@@ -75,9 +76,11 @@ export function Cards({
 export function DeviceForm({
   light,
   save,
+  identify,
 }: {
   light: Light;
   save: (e: object) => void;
+  identify?: (id: string) => void;
 }) {
   const [name, set] = useState(light.name),
     [room, loc] = useState(light.room),
@@ -99,6 +102,17 @@ export function DeviceForm({
         });
       }}
     >
+      {identify && (
+        <button
+          type="button"
+          className="soft self-start"
+          disabled={!light.online}
+          onClick={() => identify(light.id)}
+        >
+          <Sparkles size={15} />
+          {light.identifying ? "Blinking…" : "Blink to identify"}
+        </button>
+      )}
       <label>
         Name
         <input
@@ -117,6 +131,18 @@ export function DeviceForm({
           onChange={(e) => loc(e.target.value)}
         />
       </label>
+      <div className="room-chips">
+        {suggestedRooms.map((r) => (
+          <button
+            key={r}
+            type="button"
+            className={room === r ? "active" : ""}
+            onClick={() => loc(room === r ? "" : r)}
+          >
+            {r}
+          </button>
+        ))}
+      </div>
       {light.model === "H1630" && (
         <>
           <h3>Position layout</h3>

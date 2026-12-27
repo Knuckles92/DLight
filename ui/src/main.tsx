@@ -23,10 +23,12 @@ import {
   Wifi,
   LayoutGrid,
   Undo2,
+  Sparkles,
 } from "lucide-react";
 import { Lamp } from "./Art";
 import { Controls, Brightness, Mixer } from "./Editor";
 import { Cards, DeviceForm, EntryForm } from "./Library";
+import { Onboarding } from "./Onboarding";
 import Sync from "./Sync";
 import { AUTO, FadeSelect, left } from "./Fade";
 import { describe, repeats } from "./Timing";
@@ -43,6 +45,8 @@ import {
   scenes,
   nativeScenes,
   nativeModes,
+  modelLabel,
+  isDefaultName,
 } from "./model";
 import "./style.css";
 
@@ -302,6 +306,19 @@ function App() {
     setDraft(s.look);
     open("mixer");
   }
+  const [setupOpen, setSetupOpen] = useState(false);
+  const onboardAuto = useRef(false);
+  useEffect(() => {
+    if (
+      !onboardAuto.current &&
+      connected &&
+      !data.demo &&
+      data.onboarded === false
+    ) {
+      onboardAuto.current = true;
+      setSetupOpen(true);
+    }
+  }, [connected, data.demo, data.onboarded]);
   function scan() {
     void action("scan", {});
     show(
@@ -310,9 +327,66 @@ function App() {
         : "Searching your network…",
     );
   }
+  const identify = async (id: string) => {
+    const ok = await action("identify", { id });
+    if (ok) show("Blinking light…");
+    return ok;
+  };
+  const addWLED = async (ip: string, name?: string) => {
+    try {
+      work((v) => v + 1);
+      state(await post("wled", { ip, ...(name ? { name } : {}) }));
+      show("WLED device added");
+      return "";
+    } catch (e) {
+      return (e as Error).message;
+    } finally {
+      work((v) => v - 1);
+    }
+  };
+  const removeWLED = async (id: string) => {
+    if (await action("remove", { id })) {
+      if (target === "lamp:" + id) pick("");
+      show("WLED removed");
+      return true;
+    }
+    return false;
+  };
+  const showOnboarding =
+    setupOpen || (connected && !data.demo && data.onboarded === false);
+  const finishOnboarding = async () => {
+    setSetupOpen(false);
+    if (!data.demo) {
+      await action("onboarding", { complete: true });
+    }
+  };
   const running = ["animation", "zones", "live", ...lampModes].includes(
     light.mode,
   );
+  if (showOnboarding) {
+    return (
+      <>
+        <Onboarding
+          data={data}
+          connected={connected}
+          scan={scan}
+          identify={identify}
+          addWLED={addWLED}
+          removeWLED={removeWLED}
+          save={(item) => action("save", item)}
+          applyLook={(targetIds, look) =>
+            action("control", { ids: targetIds, ...look })
+          }
+          finish={finishOnboarding}
+        />
+        {toast && (
+          <div role="status" className="toast">
+            {toast}
+          </div>
+        )}
+      </>
+    );
+  }
   return (
     <div className="shell">
       {menu && (
@@ -470,9 +544,8 @@ function App() {
                   <h1>{title}</h1>
                   <p>
                     {single
-                      ? first.model === "H1630"
-                        ? "Govee Lantern Floor Lamp · H1630"
-                        : first.model
+                      ? modelLabel(first.model) +
+                        (first.model !== "WLED" ? " · " + first.model : "")
                       : selected.length + " lights"}{" "}
                   </p>
                 </div>
@@ -604,9 +677,17 @@ function App() {
                     Keep the server on the same network as your lights. Close
                     other controllers using UDP port 4002.
                   </p>
-                  <button className="primary" onClick={scan}>
-                    Scan again
-                  </button>
+                  <div className="line flex-wrap">
+                    <button className="primary" onClick={scan}>
+                      Scan again
+                    </button>
+                    <button
+                      className="soft"
+                      onClick={() => setSetupOpen(true)}
+                    >
+                      <Sparkles size={15} /> Open setup guide
+                    </button>
+                  </div>
                 </div>
               )}
               {page > 0 && page < 4 && (
@@ -810,25 +891,55 @@ function App() {
               {page === 4 && (
                 <div className="stack">
                   <div className="panel stack">
-                    <div className="line">
+                    <div className="line flex-wrap">
                       <h2>Devices</h2>
-                      <button className="link ml-auto" onClick={scan}>
+                      <button
+                        className="link ml-auto"
+                        onClick={() => setSetupOpen(true)}
+                      >
+                        <Sparkles size={15} /> Setup wizard
+                      </button>
+                      <button className="link" onClick={scan}>
                         Discover <RefreshCw />
                       </button>
                     </div>
                     {lights.map((l) => (
-                      <button
-                        key={l.id}
-                        className="line"
-                        onClick={() => {
-                          cancelDraft();
-                          pick(idOf(l));
-                          open("device");
-                        }}
-                      >
-                        <LampFloor />
-                        {l.name} · {l.model} <PenLine className="ml-auto" />
-                      </button>
+                      <div className="device-row" key={l.id}>
+                        <button
+                          className="line"
+                          onClick={() => {
+                            cancelDraft();
+                            pick(idOf(l));
+                            open("device");
+                          }}
+                        >
+                          <LampFloor />
+                          <span>
+                            {l.name}
+                            {!isDefaultName(l) && " · " + l.model}
+                            {l.room && " · " + l.room}
+                          </span>
+                          <PenLine className="ml-auto" />
+                        </button>
+                        <button
+                          className="soft"
+                          title="Blink to identify"
+                          disabled={!l.online}
+                          onClick={() => void identify(l.id)}
+                        >
+                          <Sparkles size={14} />
+                          {l.identifying ? "Blinking…" : "Blink"}
+                        </button>
+                        {l.model === "WLED" && (
+                          <button
+                            className="square"
+                            title="Remove WLED device"
+                            onClick={() => void removeWLED(l.id)}
+                          >
+                            <Trash2 size={15} />
+                          </button>
+                        )}
+                      </div>
                     ))}
                   </div>
                   <div className="panel stack">
@@ -914,7 +1025,7 @@ function App() {
               </button>
             </div>
             {modal === "device" && first ? (
-              <DeviceForm light={first} save={save} />
+              <DeviceForm light={first} save={save} identify={identify} />
             ) : modal === "mixer" ? (
               <Mixer
                 initial={draft?.layers}

@@ -23,6 +23,7 @@ export type Light = Look & {
   name: string;
   on: boolean;
   online: boolean;
+  identifying?: boolean;
   room: string;
   model: string;
   error?: string;
@@ -50,6 +51,7 @@ export type State = {
   timezone: string;
   mqtt: boolean;
   undo?: number;
+  onboarded?: boolean;
   sun?: {
     latitude: number;
     longitude: number;
@@ -57,6 +59,42 @@ export type State = {
     sunset?: string;
   };
 };
+export const suggestedRooms = [
+  "Living room",
+  "Office",
+  "Bedroom",
+  "Studio",
+  "Kitchen",
+  "Hallway",
+];
+const modelNames: Record<string, string> = {
+  H1630: "Govee Lantern Floor Lamp",
+  H6072: "Govee Lyra Floor Lamp",
+  H6076: "Govee Floor Lamp Basic",
+  H6079: "Govee Floor Lamp Pro",
+  H61A0: "Govee Neon Rope Light",
+  H61A1: "Govee Neon Rope Light",
+  H61A2: "Govee Neon Rope Light",
+  H619A: "Govee RGBIC Light Strip",
+  H619C: "Govee RGBIC Light Strip",
+  H618A: "Govee RGBIC Light Strip",
+  H618C: "Govee RGBIC Light Strip",
+  H6008: "Govee Smart RGBWW Bulb",
+  H6009: "Govee Smart RGBWW Bulb",
+  H6056: "Govee Flow Plus Light Bars",
+  H6061: "Govee Glide Wall Light",
+  H6062: "Govee Glide Wall Light",
+  H6066: "Govee Glide Hexa Panels",
+  WLED: "WLED Controller",
+};
+export function modelLabel(model: string): string {
+  if (modelNames[model]) return modelNames[model];
+  if (model.startsWith("H") && model.length === 5) return "Govee Smart Light";
+  return model;
+}
+export function isDefaultName(l: Light): boolean {
+  return l.name.startsWith(l.model + " · ");
+}
 export type Scene = {
   name: string;
   mood?: string;

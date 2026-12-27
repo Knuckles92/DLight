@@ -24,13 +24,14 @@ type Profile struct {
 	Order []int  `json:"order,omitempty"`
 }
 type Light struct {
-	ID     string   `json:"id"`
-	Model  string   `json:"model"`
-	Online bool     `json:"online"`
-	On     bool     `json:"on"`
-	Error  string   `json:"error,omitempty"`
-	Frame  []string `json:"frame,omitempty"`
-	Fade   *Fading  `json:"fade,omitempty"`
+	ID          string   `json:"id"`
+	Model       string   `json:"model"`
+	Online      bool     `json:"online"`
+	On          bool     `json:"on"`
+	Identifying bool     `json:"identifying,omitempty"`
+	Error       string   `json:"error,omitempty"`
+	Frame       []string `json:"frame,omitempty"`
+	Fade        *Fading  `json:"fade,omitempty"`
 	Profile
 	Look
 }
@@ -62,32 +63,36 @@ type bulb struct {
 	saved  string  // last persisted active record
 }
 type Hub struct {
-	sceneAPI *sceneBridge
-	scanMu   sync.Mutex
-	mu       sync.Mutex
-	devices  map[string]*bulb
-	items    map[string]Item
-	names    map[string]string
-	db       *sql.DB
-	conn     *net.UDPConn
-	demo     bool
-	only     string
-	closing  bool
-	mqtt     bool
-	skipped  map[string]bool   // unusable library rows, left in the database
-	active   map[string]active // persisted looks waiting for their lamp
-	seq      map[string]uint64 // commands that reached each light
-	retries  map[string]retry  // scheduled actions waiting for a light
-	history  []*change         // recent states for undo
+	sceneAPI   *sceneBridge
+	scanMu     sync.Mutex
+	mu         sync.Mutex
+	devices    map[string]*bulb
+	items      map[string]Item
+	names      map[string]string
+	db         *sql.DB
+	conn       *net.UDPConn
+	demo       bool
+	only       string
+	closing    bool
+	stop       chan struct{}
+	stopOnce   sync.Once
+	identifyWG sync.WaitGroup
+	mqtt       bool
+	skipped    map[string]bool   // unusable library rows, left in the database
+	active     map[string]active // persisted looks waiting for their lamp
+	seq        map[string]uint64 // commands that reached each light
+	retries    map[string]retry  // scheduled actions waiting for a light
+	history    []*change         // recent states for undo
 }
 type Snapshot struct {
-	Lights   []Light `json:"lights"`
-	Items    []Item  `json:"items"`
-	Demo     bool    `json:"demo"`
-	MQTT     bool    `json:"mqtt"`
-	Timezone string  `json:"timezone"`
-	Undo     int     `json:"undo"`
-	Sun      *Sun    `json:"sun,omitempty"`
+	Lights    []Light `json:"lights"`
+	Items     []Item  `json:"items"`
+	Demo      bool    `json:"demo"`
+	MQTT      bool    `json:"mqtt"`
+	Timezone  string  `json:"timezone"`
+	Undo      int     `json:"undo"`
+	Onboarded bool    `json:"onboarded"`
+	Sun       *Sun    `json:"sun,omitempty"`
 }
 
 func openHub(path string, demo bool, only string) (*Hub, error) {
@@ -100,7 +105,7 @@ func openHub(path string, demo bool, only string) (*Hub, error) {
 		return nil, err
 	}
 	h := &Hub{db: db, devices: map[string]*bulb{}, items: map[string]Item{}, demo: demo, only: only, names: map[string]string{},
-		skipped: map[string]bool{}, active: map[string]active{}, seq: map[string]uint64{}, retries: map[string]retry{}}
+		stop: make(chan struct{}), skipped: map[string]bool{}, active: map[string]active{}, seq: map[string]uint64{}, retries: map[string]retry{}}
 	if err = h.loadActive(); err != nil {
 		return nil, err
 	}
@@ -208,8 +213,18 @@ func (h *Hub) snapshot() Snapshot {
 		s.Lights = append(s.Lights, l)
 	}
 	for _, i := range h.items {
-		if i.Kind != "device" && i.Kind != "location" {
+		if i.Kind != "device" && i.Kind != "location" && i.Kind != "wled" && i.Kind != "onboarding" {
 			s.Items = append(s.Items, i)
+		}
+	}
+	if o, ok := h.items["onboarding"]; ok {
+		s.Onboarded = o.Enabled
+	} else {
+		for _, i := range h.items {
+			if i.Kind == "device" || i.Kind == "scene" || i.Kind == "group" || i.Kind == "schedule" || i.Kind == "wled" {
+				s.Onboarded = true
+				break
+			}
 		}
 	}
 	sort.Slice(s.Lights, func(i, j int) bool { return s.Lights[i].Name < s.Lights[j].Name })
@@ -223,12 +238,18 @@ func (i Item) valid() bool {
 	if i.Kind == "device" {
 		return strings.HasPrefix(i.ID, "device-")
 	}
-	if strings.HasPrefix(i.ID, "device-") || (i.Kind == "location") != (i.ID == "location") {
+	if strings.HasPrefix(i.ID, "device-") || (i.Kind == "location") != (i.ID == "location") || (i.Kind == "onboarding") != (i.ID == "onboarding") {
 		return false
 	}
 	switch i.Kind {
 	case "location":
 		return math.Abs(i.Latitude) <= 90 && math.Abs(i.Longitude) <= 180
+	case "onboarding":
+		return true
+	case "wled":
+		ip, ok := strings.CutPrefix(i.ID, "wled-")
+		host := net.ParseIP(ip)
+		return ok && host != nil && host.To4() != nil && host.IsPrivate()
 	case "scene":
 		return i.Look.valid() == nil && i.Mode != "live"
 	case "group":
@@ -237,6 +258,14 @@ func (i Item) valid() bool {
 		return i.Timing.valid() && len(i.IDs) > 0 && i.Look.valid() == nil && i.Mode != "live"
 	}
 	return false
+}
+func (h *Hub) setOnboarding(complete bool) error {
+	return h.store(Item{
+		ID:      "onboarding",
+		Kind:    "onboarding",
+		Profile: Profile{Name: "Onboarding"},
+		Enabled: complete,
+	}, false, false)
 }
 func (h *Hub) save(i Item, remove bool) error {
 	return h.store(i, remove, false)
@@ -254,8 +283,16 @@ func (h *Hub) store(i Item, remove, create bool) error {
 		if _, err := h.db.Exec("DELETE FROM library WHERE id=?", i.ID); err != nil {
 			return err
 		}
+		wasWLED := h.items[i.ID].Kind == "wled" || strings.HasPrefix(i.ID, "wled-")
 		delete(h.items, i.ID)
 		delete(h.skipped, i.ID)
+		if wasWLED {
+			delete(h.devices, i.ID)
+			profID := "device-" + i.ID
+			_, _ = h.db.Exec("DELETE FROM library WHERE id=?", profID)
+			delete(h.items, profID)
+			delete(h.skipped, profID)
+		}
 		return nil
 	}
 	if !i.valid() {

@@ -209,7 +209,7 @@ func (h *Hub) startFade(b *bulb, current Light, l Look, warm bool, q request) er
 func (h *Hub) advance(b *bulb, now time.Time) {
 	h.mu.Lock()
 	f := b.fade
-	if f == nil || h.closing {
+	if f == nil || h.closing || b.Identifying {
 		h.mu.Unlock()
 		return
 	}

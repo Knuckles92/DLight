@@ -7,12 +7,15 @@ Use the same origin as the dashboard. JSON requests must have `Content-Type: app
 | Route | Behavior |
 | --- | --- |
 | GET /api/natural | List configured H1630 Natural scenes by name and mode. Cloud entries include `cloud: true`. Empty by default. |
-| GET /api/state | Snapshot with lights, items, demo, mqtt and timezone |
+| GET /api/state | Snapshot with lights, items, demo, mqtt, timezone, undo and onboarded |
 | GET /api/capabilities | Supported modes and ranges by device, layer limits, timing and frame rate |
 | GET /api/presets | Dashboard presets with names and editable look objects, most with a soft-start `transition`, including the six local Nature animations |
 | GET /api/live | WebSocket for live frames. See Live frames. |
 | GET /api/ws | WebSocket sending a snapshot on connect and when state changes |
 | POST /api/scan | Request LAN discovery with `{}`. New devices arrive asynchronously. |
+| POST /api/identify | Briefly flash a single light (`{"id":"..."}`) to identify it physically, then restore its prior state without recording undo history |
+| POST /api/wled | Probe, register and persist a private IPv4 WLED controller (`{"ip":"192.168.1.80","name":"Desk Strip","room":"Office"}`; `name` and `room` are optional) |
+| POST /api/onboarding | Mark first-run setup complete or reopen it with `{"complete":true}` or `{"complete":false}` |
 | POST /api/control | Apply one setting to a list of discovered device IDs |
 | POST /api/batch | Apply independent commands to disjoint device lists concurrently |
 | POST /api/paint | Patch selected slots on a snapshot of each lamp and enter static zones mode |
@@ -21,7 +24,7 @@ Use the same origin as the dashboard. JSON requests must have `Content-Type: app
 | POST /api/undo | Restore the lights affected by the last change with `{}`. `undo` in the snapshot counts the available steps. |
 | POST /api/save | Insert or replace a device profile, scene, group or weekly schedule |
 | POST /api/create | Insert only. Reject any existing library ID, including a different kind of item |
-| POST /api/remove | Remove a scene, group or schedule using `{"id":"evening"}` |
+| POST /api/remove | Remove a scene, group, schedule or UI-registered WLED device using `{"id":"evening"}` |
 
 Successful posts return the new snapshot except for preview, which returns frames. Requests are limited to 65,536 bytes. Validation and device failures return a plain-text message with HTTP 400. Group commands run independently and can partially succeed. Read the snapshot after errors. DLight reads back basic changes. Frame delivery and native scenes have no per-frame acknowledgment.
 
