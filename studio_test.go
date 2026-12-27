@@ -79,12 +79,61 @@ func TestStudioAPI(t *testing.T) {
 		t.Fatal(lights)
 	}
 	scenes := catalog()
-	if len(scenes) != 18 {
-		t.Fatal("expected 12 built-in and 6 Nature presets")
+	if len(scenes) != 21 {
+		t.Fatal("expected 15 built-in and 6 Nature presets")
 	}
 	for _, s := range scenes {
 		if err := s.Look.valid(); err != nil {
 			t.Fatal(s, err)
+		}
+	}
+}
+
+func TestPresetScenes(t *testing.T) {
+	light := func(f [12]RGB) (sum float64) {
+		for _, c := range f {
+			sum += .2126*float64(c[0]) + .7152*float64(c[1]) + .0722*float64(c[2])
+		}
+		return sum / 12 / 255
+	}
+	for _, s := range catalog() {
+		if !s.Look.native() && s.Look.Transition == 0 {
+			t.Errorf("%s has no soft start", s.Name)
+		}
+		if s.Look.Mode != "animation" {
+			continue
+		}
+		// Every animation must move, and none may flash more than three times
+		// in a second, the usual limit for photosensitive viewers.
+		moves := false
+		var rises []float64
+		low := light(s.Look.frame(0))
+		up := false
+		for i := 1; i < 3000; i++ {
+			at := float64(i) / 10
+			f := s.Look.frame(at)
+			moves = moves || f != s.Look.frame(0)
+			v := light(f)
+			if v > low+.1 && !up {
+				up = true
+				rises = append(rises, at)
+				if n := len(rises); n > 3 && at-rises[n-4] < 1 {
+					t.Fatalf("%s flashes too fast at %.1fs", s.Name, at)
+				}
+			}
+			if v < low+.05 {
+				up = false
+			}
+			low = min(low+.002, v)
+		}
+		if !moves {
+			t.Errorf("%s never moves", s.Name)
+		}
+		if s.Name == "Wind down" || s.Name == "Slow sunset" {
+			end := s.Look.frame(1801)
+			if end != s.Look.frame(90000) || light(end) > .15 || light(s.Look.frame(0)) < .5 {
+				t.Errorf("%s must end dark and stay there", s.Name)
+			}
 		}
 	}
 }

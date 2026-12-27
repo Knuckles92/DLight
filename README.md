@@ -35,7 +35,8 @@ Discovery sends multicast to 239.255.255.250 on UDP 4001. DLight binds UDP 4002 
 - Choose a scene, capture your own settings or create an animation. Combine up to four layers of moving gradients, orbit, pulse, fire and looping keyframes. The server streams at a target of 10 frames per second.
 - Schedule actions by weekday and server time. A schedule stores its targets and settings when saved. It fires at the minute boundary while the server is running. If a light is offline, DLight keeps trying for 30 minutes unless something else changes that light first. Weekly runs missed while the server is down are skipped.
 - Schedule around sunrise or sunset after saving a location in Settings, run something once with a countdown or date, or use the **Wake-up light** action to brighten slowly from dim and warm.
-- Fade any change over up to an hour. A new command replaces a running fade. Firmware scenes and Stop act at once.
+- Fade any change over up to an hour. A new command replaces a running fade. Firmware scenes and Stop act at once. The Fade menu starts on **Automatic**, which uses the soft start saved with each scene and makes other changes instantly. Any other choice, including **Instant**, applies to everything.
+- **Wind down** and **Slow sunset** play once over 30 and 20 minutes, then hold a dim ending until you change the light. **Storm** includes brief lightning flashes.
 - Press **Undo** to put back the lights affected by the last change, up to 20 steps.
 - Install the dashboard on a phone or computer from Settings or the browser menu. This needs localhost or HTTPS.
 - Use **Live sync** with a shared screen or microphone on the browser device. Only sampled colors are sent to the server. Keep the sync page open. You can switch to another tab. The server releases the lights when the page closes, and a different command to those lights ends the sync. Use localhost or HTTPS for browser capture.

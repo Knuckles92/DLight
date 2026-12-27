@@ -341,24 +341,31 @@ export function Controls({
           </div>
         </>
       )}
-      <FadeSelect label="Fade changes over" value={fade} change={setFade} />
+      <FadeSelect
+        auto
+        label="Fade changes over"
+        value={fade}
+        change={setFade}
+      />
     </div>
   );
 }
 export function Mixer({
   initial,
   brightness,
+  transition,
   run,
   save,
 }: {
   initial?: Layer[];
   brightness?: number;
+  transition?: number;
   run: Send;
   save: (v: Look) => void;
 }) {
   const [layers, set] = useState(initial || [layer()]);
   const [level, setLevel] = useState(brightness);
-  const look = { mode: "animation", layers, brightness: level };
+  const look = { mode: "animation", layers, brightness: level, transition };
   const update = (i: number, p: Partial<Layer>) =>
     set(layers.map((l, j) => (i === j ? { ...l, ...p } : l)));
   const move = (i: number, j: number) => {

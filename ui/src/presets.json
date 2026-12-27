@@ -8,23 +8,68 @@
         {
           "mode": "gradient",
           "colors": [
-            "#7223f7",
-            "#ef4187",
-            "#ff8527"
+            "#8a2be0",
+            "#f0407a",
+            "#ff6a24",
+            "#ff8a1c"
           ],
           "seconds": 12,
           "opacity": 100
         },
         {
+          "mode": "sequence",
+          "opacity": 75,
+          "mask": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "frames": [
+            {
+              "colors": [
+                "#d02c90"
+              ],
+              "seconds": 14,
+              "ease": "smooth"
+            },
+            {
+              "colors": [
+                "#ff5a50"
+              ],
+              "seconds": 12,
+              "ease": "smooth"
+            },
+            {
+              "colors": [
+                "#5a20e8"
+              ],
+              "seconds": 18,
+              "ease": "smooth"
+            }
+          ]
+        },
+        {
           "mode": "pulse",
           "colors": [
-            "#ff3588",
-            "#ff8123"
+            "#ff5a14",
+            "#ffa030"
           ],
-          "seconds": 12,
-          "opacity": 18
+          "seconds": 11,
+          "opacity": 30,
+          "mask": [
+            7,
+            8,
+            9,
+            10,
+            11,
+            12
+          ]
         }
-      ]
+      ],
+      "transition": 2
     }
   },
   {
@@ -34,16 +79,61 @@
       "mode": "animation",
       "layers": [
         {
+          "mode": "gradient",
+          "colors": [
+            "#004a5a",
+            "#006a5a",
+            "#003a48",
+            "#04203c"
+          ],
+          "seconds": 12,
+          "opacity": 100
+        },
+        {
           "mode": "flow",
           "colors": [
-            "#1557ff",
-            "#00ffd0",
-            "#7339ee"
+            "#20ffa0",
+            "#003a48",
+            "#00d880",
+            "#04203c",
+            "#50ffc0",
+            "#062a50"
           ],
-          "seconds": 10,
-          "opacity": 100
+          "seconds": 24,
+          "opacity": 80,
+          "mask": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6,
+            7,
+            8,
+            9
+          ]
+        },
+        {
+          "mode": "orbit",
+          "colors": [
+            "#00324a",
+            "#7a2cff",
+            "#00324a",
+            "#c03cff"
+          ],
+          "seconds": 26,
+          "opacity": 35,
+          "mask": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ]
         }
-      ]
+      ],
+      "transition": 2
     }
   },
   {
@@ -55,14 +145,46 @@
         {
           "mode": "flow",
           "colors": [
-            "#0619af",
-            "#0393ff",
-            "#54eeee"
+            "#00104a",
+            "#0028a0",
+            "#001c70",
+            "#0050b8"
           ],
-          "seconds": 15,
+          "seconds": 22,
           "opacity": 100
+        },
+        {
+          "mode": "orbit",
+          "colors": [
+            "#30c8ff",
+            "#0070d0",
+            "#a0f0ff",
+            "#0058b0"
+          ],
+          "seconds": 13,
+          "opacity": 65,
+          "mask": [
+            1,
+            2,
+            3
+          ]
+        },
+        {
+          "mode": "pulse",
+          "colors": [
+            "#0060c0",
+            "#20b0e0"
+          ],
+          "seconds": 9,
+          "opacity": 35,
+          "mask": [
+            4,
+            5,
+            6
+          ]
         }
-      ]
+      ],
+      "transition": 2
     }
   },
   {
@@ -81,7 +203,8 @@
           "seconds": 5,
           "opacity": 100
         }
-      ]
+      ],
+      "transition": 2
     }
   },
   {
@@ -91,15 +214,42 @@
       "mode": "animation",
       "layers": [
         {
+          "mode": "flow",
+          "colors": [
+            "#7a3cff",
+            "#b070ff",
+            "#8a50f0",
+            "#d8a0ff"
+          ],
+          "seconds": 20,
+          "opacity": 100
+        },
+        {
+          "mode": "orbit",
+          "colors": [
+            "#ff70d0",
+            "#8a50f0",
+            "#b878ff"
+          ],
+          "seconds": 14,
+          "opacity": 28
+        },
+        {
           "mode": "pulse",
           "colors": [
-            "#7639ff",
-            "#de84ff"
+            "#4a20c0",
+            "#7a40ff"
           ],
-          "seconds": 9,
-          "opacity": 100
+          "seconds": 10,
+          "opacity": 45,
+          "mask": [
+            10,
+            11,
+            12
+          ]
         }
-      ]
+      ],
+      "transition": 2
     }
   },
   {
@@ -111,14 +261,46 @@
         {
           "mode": "gradient",
           "colors": [
-            "#96e76f",
-            "#15ad75",
-            "#056c66"
+            "#e0b040",
+            "#30a040",
+            "#0a7030",
+            "#02401c"
           ],
           "seconds": 12,
           "opacity": 100
+        },
+        {
+          "mode": "flow",
+          "colors": [
+            "#107828",
+            "#3cc050",
+            "#0a5a30",
+            "#70d048"
+          ],
+          "seconds": 19,
+          "opacity": 50
+        },
+        {
+          "mode": "orbit",
+          "colors": [
+            "#2a9030",
+            "#ffd060",
+            "#1a7028",
+            "#58b040"
+          ],
+          "seconds": 12,
+          "opacity": 45,
+          "mask": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ]
         }
-      ]
+      ],
+      "transition": 2
     }
   },
   {
@@ -138,7 +320,318 @@
           "opacity": 100
         }
       ],
-      "brightness": 40
+      "brightness": 40,
+      "transition": 8
+    }
+  },
+  {
+    "name": "Slow sunset",
+    "art": 0,
+    "look": {
+      "mode": "animation",
+      "brightness": 80,
+      "layers": [
+        {
+          "mode": "sequence",
+          "opacity": 100,
+          "repeat": 1,
+          "frames": [
+            {
+              "colors": [
+                "#ffd9a0",
+                "#ffd9a0",
+                "#ffd9a0",
+                "#ffc477",
+                "#ffc477",
+                "#ffc477",
+                "#ffad4f",
+                "#ffad4f",
+                "#ffad4f",
+                "#ff9a3a",
+                "#ff9a3a",
+                "#ff9a3a"
+              ],
+              "seconds": 240,
+              "ease": "linear"
+            },
+            {
+              "colors": [
+                "#ffc27a",
+                "#ffc27a",
+                "#ffc27a",
+                "#ff9f45",
+                "#ff9f45",
+                "#ff9f45",
+                "#ff8228",
+                "#ff8228",
+                "#ff8228",
+                "#ff6a1a",
+                "#ff6a1a",
+                "#ff6a1a"
+              ],
+              "seconds": 240,
+              "ease": "linear"
+            },
+            {
+              "colors": [
+                "#f07a6a",
+                "#f07a6a",
+                "#f07a6a",
+                "#ff6f3a",
+                "#ff6f3a",
+                "#ff6f3a",
+                "#ff5418",
+                "#ff5418",
+                "#ff5418",
+                "#ff3c08",
+                "#ff3c08",
+                "#ff3c08"
+              ],
+              "seconds": 240,
+              "ease": "linear"
+            },
+            {
+              "colors": [
+                "#a84a9a",
+                "#a84a9a",
+                "#a84a9a",
+                "#d8486a",
+                "#d8486a",
+                "#d8486a",
+                "#f0402a",
+                "#f0402a",
+                "#f0402a",
+                "#d82a08",
+                "#d82a08",
+                "#d82a08"
+              ],
+              "seconds": 240,
+              "ease": "linear"
+            },
+            {
+              "colors": [
+                "#4a2c8a",
+                "#4a2c8a",
+                "#4a2c8a",
+                "#6a2c80",
+                "#6a2c80",
+                "#6a2c80",
+                "#8a2850",
+                "#8a2850",
+                "#8a2850",
+                "#7a1a18",
+                "#7a1a18",
+                "#7a1a18"
+              ],
+              "seconds": 240,
+              "ease": "linear"
+            },
+            {
+              "colors": [
+                "#10164a",
+                "#10164a",
+                "#10164a",
+                "#141650",
+                "#141650",
+                "#141650",
+                "#1a1448",
+                "#1a1448",
+                "#1a1448",
+                "#220e30",
+                "#220e30",
+                "#220e30"
+              ],
+              "seconds": 1,
+              "ease": "hold"
+            }
+          ]
+        }
+      ],
+      "transition": 10
+    }
+  },
+  {
+    "name": "Storm",
+    "art": 8,
+    "look": {
+      "mode": "animation",
+      "layers": [
+        {
+          "mode": "flow",
+          "colors": [
+            "#0a1034",
+            "#1e2c78",
+            "#0e1644",
+            "#343e88"
+          ],
+          "seconds": 16,
+          "opacity": 100
+        },
+        {
+          "mode": "sequence",
+          "opacity": 65,
+          "mask": [
+            1,
+            2,
+            3,
+            4,
+            5,
+            6
+          ],
+          "frames": [
+            {
+              "colors": [
+                "#101848"
+              ],
+              "seconds": 7,
+              "ease": "hold"
+            },
+            {
+              "colors": [
+                "#c8d8ff"
+              ],
+              "seconds": 0.2,
+              "ease": "hold"
+            },
+            {
+              "colors": [
+                "#283468"
+              ],
+              "seconds": 0.3,
+              "ease": "hold"
+            },
+            {
+              "colors": [
+                "#f0f4ff"
+              ],
+              "seconds": 0.2,
+              "ease": "hold"
+            },
+            {
+              "colors": [
+                "#5060a0"
+              ],
+              "seconds": 0.8,
+              "ease": "smooth"
+            },
+            {
+              "colors": [
+                "#101848"
+              ],
+              "seconds": 14,
+              "ease": "hold"
+            },
+            {
+              "colors": [
+                "#a0b8ff"
+              ],
+              "seconds": 0.2,
+              "ease": "hold"
+            },
+            {
+              "colors": [
+                "#303c70"
+              ],
+              "seconds": 0.9,
+              "ease": "smooth"
+            },
+            {
+              "colors": [
+                "#101848"
+              ],
+              "seconds": 5.4,
+              "ease": "hold"
+            }
+          ]
+        },
+        {
+          "mode": "sequence",
+          "opacity": 60,
+          "mask": [
+            8,
+            9,
+            11,
+            12
+          ],
+          "frames": [
+            {
+              "colors": [
+                "#0e1540"
+              ],
+              "seconds": 19,
+              "ease": "hold"
+            },
+            {
+              "colors": [
+                "#b8c8ff"
+              ],
+              "seconds": 0.2,
+              "ease": "hold"
+            },
+            {
+              "colors": [
+                "#202c58"
+              ],
+              "seconds": 0.8,
+              "ease": "smooth"
+            },
+            {
+              "colors": [
+                "#0e1540"
+              ],
+              "seconds": 17,
+              "ease": "hold"
+            }
+          ]
+        }
+      ],
+      "transition": 2
+    }
+  },
+  {
+    "name": "Wind down",
+    "art": 7,
+    "look": {
+      "mode": "animation",
+      "brightness": 60,
+      "layers": [
+        {
+          "mode": "sequence",
+          "opacity": 100,
+          "repeat": 1,
+          "frames": [
+            {
+              "colors": [
+                "#ffb873"
+              ],
+              "seconds": 600,
+              "ease": "linear"
+            },
+            {
+              "colors": [
+                "#ff9a4c"
+              ],
+              "seconds": 600,
+              "ease": "linear"
+            },
+            {
+              "colors": [
+                "#a8480f"
+              ],
+              "seconds": 600,
+              "ease": "linear"
+            },
+            {
+              "colors": [
+                "#2a0d02"
+              ],
+              "seconds": 1,
+              "ease": "hold"
+            }
+          ]
+        }
+      ],
+      "transition": 10
     }
   },
   {
@@ -154,7 +647,8 @@
     "look": {
       "mode": "white",
       "kelvin": 4000,
-      "brightness": 95
+      "brightness": 95,
+      "transition": 2
     }
   },
   {
@@ -163,7 +657,8 @@
     "look": {
       "mode": "white",
       "kelvin": 2400,
-      "brightness": 45
+      "brightness": 45,
+      "transition": 5
     }
   },
   {
@@ -172,7 +667,8 @@
     "look": {
       "mode": "white",
       "kelvin": 6500,
-      "brightness": 100
+      "brightness": 100,
+      "transition": 2
     }
   },
   {
@@ -180,7 +676,8 @@
     "art": 4,
     "look": {
       "mode": "color",
-      "color": "#954dff"
+      "color": "#954dff",
+      "transition": 2
     }
   }
 ]

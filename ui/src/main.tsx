@@ -28,7 +28,7 @@ import { Lamp } from "./Art";
 import { Controls, Brightness, Mixer } from "./Editor";
 import { Cards, DeviceForm, EntryForm } from "./Library";
 import Sync from "./Sync";
-import { FadeSelect, left } from "./Fade";
+import { AUTO, FadeSelect, left } from "./Fade";
 import { describe, repeats } from "./Timing";
 import { InstallPanel, LocationForm } from "./Server";
 import {
@@ -76,7 +76,7 @@ function App() {
     [editing, edit] = useState<Entry>(),
     [toast, notify] = useState(""),
     [pending, work] = useState(0),
-    [fade, setFade] = useState(0);
+    [fade, setFade] = useState(AUTO);
   const timer = useRef(0),
     generation = useRef(0),
     notice = useRef(0);
@@ -236,9 +236,11 @@ function App() {
     }
     return action("control", { ids, ...withFade(l) });
   }
-  // A scene can bring its own fade. Stop always acts at once.
+  // Any choice but Automatic replaces the fade a scene brings.
   const withFade = (l: Look): Look =>
-    fade && !l.transition && l.mode !== "stop" ? { ...l, transition: fade } : l;
+    fade === AUTO || l.mode === "stop"
+      ? l
+      : { ...l, transition: fade || undefined };
   const queue = (l: Look) => {
     if (!ready) {
       show("Lamp offline");
@@ -625,7 +627,9 @@ function App() {
                       </option>
                     ))}
                   </select>
-                  {page === 1 && <FadeSelect value={fade} change={setFade} />}
+                  {page === 1 && (
+                    <FadeSelect auto value={fade} change={setFade} />
+                  )}
                   {page === 1 && (
                     <button
                       disabled={!ready || !advanced}
@@ -893,6 +897,7 @@ function App() {
               <Mixer
                 initial={draft?.layers}
                 brightness={draft?.brightness}
+                transition={draft?.transition}
                 run={async (l) => {
                   const ok = await send(l);
                   if (ok) dialog("");

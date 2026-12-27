@@ -1,3 +1,5 @@
+/** Use the fade saved with a scene. Other changes are instant. */
+export const AUTO = -1;
 export const fades = [
   [0, "Instant"],
   [2, "2 seconds"],
@@ -15,16 +17,19 @@ export function FadeSelect({
   value,
   change,
   label = "Fade",
+  auto = false,
 }: {
   value: number;
   change: (n: number) => void;
   label?: string;
+  auto?: boolean;
 }) {
   return (
     <label className="fade">
       {label}
       <select value={value} onChange={(e) => change(+e.target.value)}>
-        {!fades.some(([n]) => n === value) && (
+        {auto && <option value={AUTO}>Automatic</option>}
+        {value !== AUTO && !fades.some(([n]) => n === value) && (
           <option value={value}>{value} seconds</option>
         )}
         {fades.map(([n, name]) => (

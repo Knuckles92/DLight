@@ -213,10 +213,11 @@ const palettes = [
   ["#12454a", "#449976", "#ffd581", "#196052", "#0b2c2a"],
   ["#653acc", "#fd5692", "#fdc158", "#512760", "#271537"],
   ["#776456", "#dc9758", "#fedb89", "#704546", "#321c2c"],
+  ["#10142e", "#29345f", "#4b5a8c", "#1a2242", "#0a0d1e"],
 ];
 export function Art({ n }: { n: number }) {
   const id = useId(),
-    [a, b, c, d, e] = palettes[n % 8],
+    [a, b, c, d, e] = palettes[n % palettes.length],
     url = (s: string) => "url(#" + id + s + ")";
   const waves = n === 2;
   return (
@@ -256,7 +257,7 @@ export function Art({ n }: { n: number }) {
           <path d="M0 5 Q50 108 126 32 T230 60 V-20H0Z" fill={url("a")} />
           <path d="M13 0Q61 82 130 20T223 24V0Z" fill={url("a")} />
         </g>
-      ) : n === 3 ? null : waves ? null : (
+      ) : n === 3 || n === 8 || waves ? null : (
         <g>
           <circle
             cx={n === 4 ? 130 : 94}
@@ -272,6 +273,15 @@ export function Art({ n }: { n: number }) {
             fill="#fff2cf"
           />
         </g>
+      )}
+      {n === 8 && (
+        <path
+          d="M118 0L96 42H112L88 92L134 34H116L136 0Z"
+          fill="#e6ecff"
+          stroke="#9db4ff"
+          strokeWidth="2"
+          strokeLinejoin="round"
+        />
       )}
       {many(waves ? 8 : 4).map((i) => {
         const points = many(56)

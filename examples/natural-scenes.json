@@ -32,7 +32,8 @@
         "seconds": 9.6,
         "opacity": 29
       }
-    ]
+    ],
+    "transition": 2
   },
   {
     "id": "six-lan-fire",
@@ -70,7 +71,8 @@
         "seconds": 17,
         "opacity": 13
       }
-    ]
+    ],
+    "transition": 2
   },
   {
     "id": "six-lan-cherry_blossoms",
@@ -103,7 +105,8 @@
         "seconds": 7,
         "opacity": 21
       }
-    ]
+    ],
+    "transition": 2
   },
   {
     "id": "six-lan-forest",
@@ -143,7 +146,8 @@
         "seconds": 7.5,
         "opacity": 17
       }
-    ]
+    ],
+    "transition": 2
   },
   {
     "id": "six-lan-waterfall",
@@ -176,7 +180,8 @@
         "seconds": 6,
         "opacity": 32
       }
-    ]
+    ],
+    "transition": 2
   },
   {
     "id": "six-lan-rainforest",
@@ -217,6 +222,7 @@
         "seconds": 15,
         "opacity": 19
       }
-    ]
+    ],
+    "transition": 2
   }
 ]

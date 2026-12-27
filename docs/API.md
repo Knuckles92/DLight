@@ -9,7 +9,7 @@ Use the same origin as the dashboard. JSON requests must have `Content-Type: app
 | GET /api/natural | List configured H1630 Natural scenes by name and mode. Cloud entries include `cloud: true`. Empty by default. |
 | GET /api/state | Snapshot with lights, items, demo, mqtt and timezone |
 | GET /api/capabilities | Supported modes and ranges by device, layer limits, timing and frame rate |
-| GET /api/presets | Dashboard presets with names and editable look objects, including the six local Nature animations |
+| GET /api/presets | Dashboard presets with names and editable look objects, most with a soft-start `transition`, including the six local Nature animations |
 | GET /api/live | WebSocket for live frames. See Live frames. |
 | GET /api/ws | WebSocket sending a snapshot on connect and when state changes |
 | POST /api/scan | Request LAN discovery with `{}`. New devices arrive asynchronously. |

@@ -81,7 +81,8 @@ export const layer = (
   seconds = 12,
   opacity = 100,
 ): Layer => ({ mode, colors, seconds, opacity });
-export const scenes: Scene[] = presets;
+// Sequence layers carry frames in place of a palette, which JSON types cannot tell.
+export const scenes = presets as unknown as Scene[];
 export const nativeModes = [
   "rainbow",
   "night_light",
